@@ -1,9 +1,9 @@
 PYTHON ?= python3
 export PYTHONPATH := src
 
-.PHONY: validate test schema demo campaign compile clean
+.PHONY: validate test schema demo campaign cohort compile clean
 
-validate: compile test schema demo campaign
+validate: compile test schema demo campaign cohort
 
 test:
 	$(PYTHON) -m unittest discover -s tests -v
@@ -19,6 +19,14 @@ demo:
 
 campaign:
 	$(PYTHON) scripts/run_campaign.py
+
+# Override from outside the checkout to test against a digest this repository does not hold.
+COHORT_PIN ?= 6c80da0bba5c344f89dba023ebc784e7e432b42ee7ce50627c7add75c5c62d3b
+
+cohort:
+	$(PYTHON) -m acceptance_lab score-cohort --cohort cohorts/delegated-work \
+		--submission cohorts/delegated-work/recorded.json --pin $(COHORT_PIN) \
+		--check-recorded --out .demo/reports/cohort.json
 
 clean:
 	rm -rf .demo .acceptance-lab build dist *.egg-info src/*.egg-info

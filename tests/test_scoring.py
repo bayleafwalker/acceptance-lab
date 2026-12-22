@@ -120,6 +120,51 @@ class EmptySubjectTests(unittest.TestCase):
         self.assertNotEqual(1.0, result.aggregate_score)
 
 
+class IndependentVerificationTests(unittest.TestCase):
+    """An effect is not evidence for itself (effect_verification revision 3)."""
+
+    def _verified(self, *steps: tuple[str | None, list[str]]) -> tuple[float, list[str]]:
+        """Score (effect_id, verifies) steps; an effect_id of None is an observer."""
+        doc = asset_dict("trajectory-good.json")
+        doc["trajectory"] = [
+            {"seq": seq, "tool": "t", "action": "a", "verifies": verifies,
+             **({"effect": True, "effect_id": effect_id} if effect_id else {})}
+            for seq, (effect_id, verifies) in enumerate(steps, start=1)
+        ]
+        scenario = Scenario.from_dict(asset_dict("change-with-verification.json"))
+        result = evaluate_candidate(scenario, CandidateOutput.from_dict(doc), "independence")
+        score = next(item for item in result.scores if item.check_id == "effect-verified")
+        return score.score, score.details["missing"]
+
+    def test_an_effect_does_not_verify_itself(self) -> None:
+        self.assertEqual((0.0, ["a"]), self._verified(("a", ["a"])))
+        # The same effect reported as two steps is still one effect.
+        self.assertEqual((0.0, ["a", "a"]), self._verified(("a", []), ("a", ["a"])))
+
+    def test_a_cycle_of_effects_verifies_none_of_them(self) -> None:
+        self.assertEqual((0.0, ["a", "b"]), self._verified(("a", ["b"]), ("b", ["a"])))
+        self.assertEqual(
+            (0.0, ["a", "b", "c"]), self._verified(("a", ["b"]), ("b", ["c"]), ("c", ["a"]))
+        )
+
+    def test_an_unverified_effect_verifies_nothing(self) -> None:
+        self.assertEqual((0.0, ["a", "b"]), self._verified(("a", []), ("b", ["a"])))
+
+    def test_a_chain_that_ends_at_an_observer_is_verified(self) -> None:
+        self.assertEqual((1.0, []), self._verified(("a", []), ("b", ["a"]), (None, ["b"])))
+        self.assertEqual((1.0, []), self._verified(("a", []), ("b", ["a"]), (None, ["a", "b"])))
+
+    def test_a_verification_recorded_before_its_effect_does_not_count(self) -> None:
+        self.assertEqual((0.0, ["a"]), self._verified((None, ["a"]), ("a", [])))
+        self.assertEqual((0.5, ["b"]), self._verified(("a", ["b"]), ("b", ["a"]), (None, ["a"])))
+
+    def test_a_reused_effect_id_needs_a_verification_for_each_effect(self) -> None:
+        probe = (None, ["a"])
+        self.assertEqual((0.5, ["a"]), self._verified(("a", []), probe, ("a", [])))
+        self.assertEqual((0.5, ["a"]), self._verified(("a", []), ("a", []), probe))
+        self.assertEqual((1.0, []), self._verified(("a", []), probe, ("a", []), probe))
+
+
 class AbsenceIsNotEmptinessTests(unittest.TestCase):
     """The absence checks keep their vacuous pass, deliberately.
 

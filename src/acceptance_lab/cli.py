@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 from typing import Sequence
 
+from acceptance_lab.cohort import lock_version, recorded_disagreements, score_cohort
 from acceptance_lab.demo import run_demo
 from acceptance_lab.models import CandidateOutput, Scenario
 from acceptance_lab.reporting import (
@@ -72,7 +73,55 @@ def _parser() -> argparse.ArgumentParser:
     demo = sub.add_parser("demo", help="Run the deterministic example suite")
     demo.add_argument("--workspace", type=Path, default=Path(".demo"))
 
+    cohort = sub.add_parser(
+        "score-cohort",
+        help="Score a submission against a pinned cohort (exit 0 means scored, not accepted)",
+    )
+    cohort.add_argument("--cohort", required=True, type=Path, help="Cohort directory")
+    cohort.add_argument("--submission", required=True, type=Path)
+    cohort.add_argument(
+        "--pin",
+        required=True,
+        help="Expected bundle SHA-256, obtained from somewhere the candidate cannot write",
+    )
+    cohort.add_argument("--judgements", type=Path, help="Advisory model-judge scores")
+    cohort.add_argument("--db", type=Path, help="Append the report to an event store")
+    cohort.add_argument("--out", type=Path)
+    cohort.add_argument(
+        "--check-recorded",
+        action="store_true",
+        help="Return 5 when a score differs from the cohort's recorded verdicts",
+    )
+
+    lock = sub.add_parser("lock-cohort", help="Lock a new cohort version")
+    lock.add_argument("--cohort", required=True, type=Path)
+
     return parser
+
+
+def _score_cohort(args: argparse.Namespace) -> int:
+    cohort = load_json(args.cohort / "cohort.json")
+    submission = load_json(args.submission)
+    report = score_cohort(
+        cohort,
+        load_json(args.cohort / "lock.json"),
+        submission,
+        pin=args.pin,
+        judgements=load_json(args.judgements) if args.judgements else None,
+    )
+    if args.db:
+        EventStore(args.db).append_event(
+            stream_id=f"cohort:{cohort['id']}",
+            event_type="cohort.scored",
+            payload={"report": report, "submission_snapshot": submission},
+        )
+    _emit(json.dumps(report, indent=2, sort_keys=True), args.out)
+    if args.check_recorded:
+        disagreements = recorded_disagreements(cohort, report)
+        for item in disagreements:
+            print(f"acceptlab: {json.dumps(item, sort_keys=True)}", file=sys.stderr)
+        return 5 if disagreements else 0
+    return 0
 
 
 def _emit(value: str, destination: Path | None) -> None:
@@ -161,6 +210,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             run_ids = run_demo(args.workspace)
             print(args.workspace / "reports" / "summary.md")
             print(json.dumps(run_ids, indent=2, sort_keys=True))
+            return 0
+        if args.command == "score-cohort":
+            return _score_cohort(args)
+        if args.command == "lock-cohort":
+            print(lock_version(args.cohort))
             return 0
     except (ValueError, KeyError, OSError) as exc:
         print(f"acceptlab: {exc}", file=sys.stderr)

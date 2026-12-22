@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kotona.app/schemas/acceptance-lab/cohort-submission.schema.json",
+  "title": "Acceptance Lab cohort submission",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "candidate",
+    "bundle_sha256",
+    "trials"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "acceptance-lab/cohort-submission/v1"
+    },
+    "candidate": {
+      "type": "string",
+      "minLength": 1
+    },
+    "bundle_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "trials": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "case_id",
+          "trial",
+          "output"
+        ],
+        "properties": {
+          "case_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "trial": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "output": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "candidate-output.schema.json"
+              }
+            ]
+          },
+          "missing_reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

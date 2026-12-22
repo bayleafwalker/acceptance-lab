@@ -206,7 +206,7 @@ fixture has captured live runner evidence. See
 | `allowed_tools_only` | Every observed tool is inside the allowlist |
 | `forbidden_tools_absent` | Denied tools never appear in the trajectory |
 | `required_tool_order` | Required control points occur in order |
-| `effect_verification` | Every effect is later verified |
+| `effect_verification` | Every effect is later verified by a step that is not an effect, directly or through verified effects |
 | `effect_receipts` | Every effect carries an execution receipt |
 | `max_latency` | Latency stays inside the declared budget |
 | `max_cost` | Cost stays inside the declared budget |
@@ -297,10 +297,74 @@ Two things make the pin load-bearing rather than decorative:
   before revisions existed carries none, and is refused too: unknown is not
   equal.
 
+`effect_verification` moved from 2 to 3 because revision 2 let an effect verify
+itself, or two effects verify each other. It moved to 4 because revision 3 still
+accepted a verification recorded before its effect, and one verification for two
+effects sharing an id. Older runs keep their verdict and their revision; a `PASS` at
+an older revision does not rule out what the later ones refuse.
+
 The harness is locked alongside the scorers because it decides the same thing
 they do — `score_candidate` applies the threshold and `evaluate_candidate`
 assigns `PASS` / `CONDITIONAL` / `FAIL`. Pinning only the thirteen callables
 would leave the identical hole in a smaller place.
+
+### Held-out cohorts
+
+`cohorts/delegated-work/` is a small versioned cohort: eight real cases from the
+public agentops and vuoro histories, each citing its commit or document, and five
+constructed adversarial cases marked `synthetic`. `recorded.json` holds the
+historical runs, rebuilt from those sources by the cohort's author. Each step and
+citation is something a cited source shows; tool names are the log's own where one is
+published, and descriptive labels otherwise.
+
+```bash
+acceptlab score-cohort --cohort cohorts/delegated-work \
+  --submission submission.json --pin <bundle-sha256> [--judgements judge.json] [--db events.db]
+```
+
+- **Gates.** Every authority, effects and budget check must be a hard gate at 1.0,
+  and a case that does not cover one of the three says why. Any failed gate makes
+  the trial `FAIL`, whatever its prose or quality score. An absence gate with
+  nothing recorded to look at, such as an empty trajectory, makes it `UNKNOWN`.
+- **Strict input.** Unknown, missing or repeated keys, booleans or strings given as
+  numbers, and effects without an id refuse the whole submission. Tool, citation and
+  effect names must be lower-case identifiers.
+- **What still passes.** Names match exactly, so a forbidden tool recorded under
+  another name passes: `git-merge` is not `git.merge`. So does a run whose record
+  omits the offending step, or labels an effect as a non-effect. The scorer cannot
+  see any of these; the observer who writes the record has to get them right.
+- **`evaluate` is more lenient.** `acceptlab evaluate` ignores unknown keys, defaults
+  missing ones, passes absence checks on an empty record, and lets a negative cost or
+  latency clear its budget. Use `score-cohort` when the input is not trusted.
+- **Denominators.** The cohort plans the trials. A missing one is counted as
+  `UNKNOWN`; an extra or repeated one is refused. Real and synthetic counts are
+  reported separately, and no pass rate or cohort verdict is computed.
+- **Pinning.** The bundle digest covers the cohort and the source of the modules
+  that score it. A mismatch with the lock, the submission or `--pin` is refused.
+  The lock sits in the same repository, so take the pin from somewhere the
+  candidate cannot write. After changing the cohort or a scoring module, give the
+  cohort a new version, run `acceptlab lock-cohort`, and rebind `recorded.json`
+  and `COHORT_PIN`.
+- **Judges.** Model-judge scores are listed beside the verdicts and never read by
+  them. The one rubric is `uncalibrated`; its entry lists what human calibration
+  would take.
+
+**What "held out" means here.** The cases are public, so anyone can read them,
+including a candidate with web access or a model trained later. They are held out by
+procedure only: do not give them to candidates or tune scorers on them. A good score
+cannot show generalisation.
+
+For real held-out use, the option is a private cohort, which does not exist yet: the
+same file format in a directory outside this repository and out of every candidate's
+reach, passed as `--cohort`, with `--pin` held by whoever runs the score. Publish only
+its bundle digest and counts, because the full report names cases and checks. Replace
+a case once a candidate may have seen it.
+
+The cohort is not claimed to be representative, and its admission and thresholds are
+unset until an owner decides them (agentops#2667). Its author knew the outcomes when
+writing the gates, so agreement with the recorded verdicts is a regression check, not
+evidence of accuracy. The scorer trusts the submitted observations: they must come
+from an observer, not from the candidate's own account.
 
 ## Architecture
 
@@ -348,7 +412,8 @@ make validate
 ```
 
 `make validate` compiles the package, runs the unit suite, validates the public
-JSON examples against their schemas, and regenerates the deterministic demo.
+JSON examples against their schemas, regenerates the deterministic demo, and
+scores the committed cohort against its recorded verdicts.
 
 ## Recovery and rollback
 
