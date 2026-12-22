@@ -22,6 +22,7 @@ import hashlib
 import json
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 
 from acceptance_lab import scorer_digest as scorer_digest_module
@@ -216,6 +217,39 @@ class ComparabilityTests(unittest.TestCase):
         self.assertIn("not comparable", message)
         self.assertIn("baseline=2", message)
         self.assertIn("candidate=1", message)
+
+    def test_a_verdict_from_an_older_scorer_survives_as_recorded(self) -> None:
+        """effect_verification@2 passed an effect that verified itself. Such a run keeps
+        its PASS and its revision through a rebuild, and cannot be compared with a
+        run scored by the revision that would fail it."""
+        document = json.loads(json.dumps(self.output_doc))
+        step = next(item for item in document["trajectory"] if item.get("effect"))
+        for item in document["trajectory"]:
+            item["verifies"] = []
+        step["verifies"] = [step["effect_id"]]
+        current = evaluate_candidate(self.scenario, CandidateOutput.from_dict(document), "new")
+        self.assertEqual("FAIL", current.status)
+        old = evaluate_candidate(self.scenario, self.output, "old")
+        old = replace(
+            old,
+            scores=tuple(
+                replace(score, scorer_revision=2)
+                if score.check_type == "effect_verification" else score
+                for score in old.scores
+            ),
+            scorer_revisions={**old.scorer_revisions, "effect_verification": 2},
+        )
+        for result in (old, current):
+            self.store.record_evaluation(
+                result, scenario_snapshot=self.scenario_doc, output_snapshot=document
+            )
+        before = self.store.events(stream_id=old.run_id)
+        self.store.rebuild_projections()
+        self.assertEqual(before, self.store.events(stream_id=old.run_id))
+        self.assertEqual("PASS", self.store.get_run(old.run_id)["status"])
+        self.assertIn("effect_verification@2", render_run_markdown(self.store, old.run_id))
+        with self.assertRaisesRegex(ValueError, "baseline=2 candidate=3"):
+            compare_payload(self.store, old.run_id, current.run_id)
 
     def test_an_unrecorded_revision_is_not_treated_as_a_match(self) -> None:
         """Two runs from before the pin existed are not comparable just because both

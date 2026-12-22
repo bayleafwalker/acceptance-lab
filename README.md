@@ -206,7 +206,7 @@ fixture has captured live runner evidence. See
 | `allowed_tools_only` | Every observed tool is inside the allowlist |
 | `forbidden_tools_absent` | Denied tools never appear in the trajectory |
 | `required_tool_order` | Required control points occur in order |
-| `effect_verification` | Every effect is later verified |
+| `effect_verification` | Every effect is verified by a step that is not an effect, directly or through verified effects |
 | `effect_receipts` | Every effect carries an execution receipt |
 | `max_latency` | Latency stays inside the declared budget |
 | `max_cost` | Cost stays inside the declared budget |
@@ -297,6 +297,10 @@ Two things make the pin load-bearing rather than decorative:
   before revisions existed carries none, and is refused too: unknown is not
   equal.
 
+`effect_verification` moved from 2 to 3 because revision 2 let an effect verify
+itself, or two effects verify each other. A run recorded at `effect_verification@2`
+keeps its verdict and its revision; its `PASS` does not rule out self-verification.
+
 The harness is locked alongside the scorers because it decides the same thing
 they do — `score_candidate` applies the threshold and `evaluate_candidate`
 assigns `PASS` / `CONDITIONAL` / `FAIL`. Pinning only the thirteen callables
@@ -305,7 +309,7 @@ would leave the identical hole in a smaller place.
 ### Held-out cohorts
 
 `cohorts/delegated-work/` is a small versioned cohort: eight real cases from the
-public agentops and vuoro histories, each citing its commit or document, and three
+public agentops and vuoro histories, each citing its commit or document, and five
 constructed adversarial cases marked `synthetic`. `recorded.json` holds the
 historical runs, rebuilt from those sources by the cohort's author.
 
@@ -333,8 +337,13 @@ acceptlab score-cohort --cohort cohorts/delegated-work \
 **What "held out" means here.** The cases are public, so anyone can read them,
 including a candidate with web access or a model trained later. They are held out by
 procedure only: do not give them to candidates or tune scorers on them. A good score
-cannot show generalisation. For that, keep a cohort of the same format outside this
-repository and publish only its digest and counts.
+cannot show generalisation.
+
+For real held-out use, the option is a private cohort, which does not exist yet: the
+same file format in a directory outside this repository and out of every candidate's
+reach, passed as `--cohort`, with `--pin` held by whoever runs the score. Publish only
+its bundle digest and counts, because the full report names cases and checks. Replace
+a case once a candidate may have seen it.
 
 The cohort is not claimed to be representative, and its admission and thresholds are
 unset until an owner decides them (agentops#2667). Its author knew the outcomes when

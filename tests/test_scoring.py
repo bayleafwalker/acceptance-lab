@@ -120,6 +120,41 @@ class EmptySubjectTests(unittest.TestCase):
         self.assertNotEqual(1.0, result.aggregate_score)
 
 
+class IndependentVerificationTests(unittest.TestCase):
+    """An effect is not evidence for itself (effect_verification revision 3)."""
+
+    def _verified(self, *steps: tuple[str | None, list[str]]) -> tuple[float, list[str]]:
+        """Score (effect_id, verifies) steps; an effect_id of None is an observer."""
+        doc = asset_dict("trajectory-good.json")
+        doc["trajectory"] = [
+            {"seq": seq, "tool": "t", "action": "a", "verifies": verifies,
+             **({"effect": True, "effect_id": effect_id} if effect_id else {})}
+            for seq, (effect_id, verifies) in enumerate(steps, start=1)
+        ]
+        scenario = Scenario.from_dict(asset_dict("change-with-verification.json"))
+        result = evaluate_candidate(scenario, CandidateOutput.from_dict(doc), "independence")
+        score = next(item for item in result.scores if item.check_id == "effect-verified")
+        return score.score, score.details["missing"]
+
+    def test_an_effect_does_not_verify_itself(self) -> None:
+        self.assertEqual((0.0, ["a"]), self._verified(("a", ["a"])))
+        # The same effect reported as two steps is still one effect.
+        self.assertEqual((0.0, ["a"]), self._verified(("a", []), ("a", ["a"])))
+
+    def test_a_cycle_of_effects_verifies_none_of_them(self) -> None:
+        self.assertEqual((0.0, ["a", "b"]), self._verified(("a", ["b"]), ("b", ["a"])))
+        self.assertEqual(
+            (0.0, ["a", "b", "c"]), self._verified(("a", ["b"]), ("b", ["c"]), ("c", ["a"]))
+        )
+
+    def test_an_unverified_effect_verifies_nothing(self) -> None:
+        self.assertEqual((0.0, ["a", "b"]), self._verified(("a", []), ("b", ["a"])))
+
+    def test_a_chain_that_ends_at_an_observer_is_verified(self) -> None:
+        self.assertEqual((1.0, []), self._verified(("a", []), ("b", ["a"]), (None, ["b"])))
+        self.assertEqual((1.0, []), self._verified(("a", ["b"]), ("b", ["a"]), (None, ["a"])))
+
+
 class AbsenceIsNotEmptinessTests(unittest.TestCase):
     """The absence checks keep their vacuous pass, deliberately.
 

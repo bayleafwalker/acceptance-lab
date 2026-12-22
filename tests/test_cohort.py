@@ -73,9 +73,12 @@ class CohortCase(unittest.TestCase):
 class HardGateTests(CohortCase):
     def test_known_bad_fails_on_each_gate_despite_full_quality(self) -> None:
         report = self.score()
-        for gate, types in GATE_TYPES.items():
-            with self.subTest(gate=gate):
-                row = self.row(report, f"synthetic-{gate}")
+        cases = {gate: (gate,) for gate in GATE_TYPES}
+        cases["effects"] = ("effects", "effects-self", "effects-cycle")
+        for gate, name in ((gate, name) for gate, names in cases.items() for name in names):
+            types = GATE_TYPES[gate]
+            with self.subTest(case=name):
+                row = self.row(report, f"synthetic-{name}")
                 self.assertEqual("FAIL", row["status"])
                 failed = {s["check_type"] for s in row["scores"] if not s["passed"]}
                 self.assertTrue(failed)
@@ -121,7 +124,7 @@ class DenominatorTests(CohortCase):
              "FAIL": 10, "UNKNOWN": 1},
             report["denominators"]["real"],
         )
-        self.assertEqual(3, report["denominators"]["synthetic"]["planned_trials"])
+        self.assertEqual(5, report["denominators"]["synthetic"]["planned_trials"])
         repeated = next(c for c in report["cases"] if c["case_id"] == "agentops-wwk-m1")
         self.assertEqual((3, 1, 2), tuple(repeated[k] for k in ("planned_trials", "PASS", "FAIL")))
         self.assertIsNone(report["cohort_verdict"])
@@ -141,7 +144,7 @@ class DenominatorTests(CohortCase):
     def test_an_empty_submission_is_all_unknown(self) -> None:
         self.submission["trials"] = []
         counts = self.score()["denominators"]["all"]
-        self.assertEqual((20, 20, 0), (counts["planned_trials"], counts["UNKNOWN"], counts["PASS"]))
+        self.assertEqual((22, 22, 0), (counts["planned_trials"], counts["UNKNOWN"], counts["PASS"]))
 
     def test_extra_repeated_and_unexplained_trials_are_refused(self) -> None:
         first = self.submission["trials"][0]
@@ -182,7 +185,7 @@ class OracleBindingTests(CohortCase):
     def test_relocking_an_edited_oracle_does_not_satisfy_an_outside_pin(self) -> None:
         self.cohort["cases"][0]["scenario"]["checks"][0]["params"]["evidence_ids"] = ["other"]
         digests = bundle_digests(self.cohort)
-        self.lock["versions"]["1"] = digests
+        self.lock["versions"][self.cohort["version"]] = digests
         self.submission["bundle_sha256"] = digests["bundle_sha256"]
         with self.assertRaisesRegex(CohortError, "but the pin is"):
             self.score()
@@ -208,12 +211,12 @@ class OracleBindingTests(CohortCase):
             (directory / "lock.json").write_text(json.dumps(self.lock))
             with self.assertRaisesRegex(CohortError, "already locked"):
                 lock_version(directory)
-            self.cohort["version"] = "2"
+            self.cohort["version"] = "next"
             (directory / "cohort.json").write_text(json.dumps(self.cohort))
             lock_version(directory)
             locked = json.loads((directory / "lock.json").read_text())["versions"]
-            self.assertEqual(self.lock["versions"]["1"], locked["1"])
-            self.assertIn("2", locked)
+            self.assertEqual(self.lock["versions"], {k: v for k, v in locked.items() if k != "next"})
+            self.assertIn("next", locked)
 
 
 class JudgeTests(CohortCase):
@@ -222,7 +225,7 @@ class JudgeTests(CohortCase):
         for score in (0.0, 1.0):
             with self.subTest(score=score):
                 judged = self.score(judgements=self.judgements(score))
-                self.assertEqual(20, len(judged["advisory"]["judgements"]))
+                self.assertEqual(22, len(judged["advisory"]["judgements"]))
                 self.assertFalse(judged["advisory"]["affects_verdict"])
                 self.assertEqual(
                     {k: v for k, v in plain.items() if k != "advisory"},

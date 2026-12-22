@@ -224,9 +224,25 @@ def _effect_verification(
         for step in output.trajectory
         if step.effect
     }
-    verified: set[str] = set()
-    for step in output.trajectory:
-        verified.update(step.verifies)
+    # Only an observation starts a verification (revision 3).
+    #
+    # An effect that names itself, or two that name each other, have shown only that the
+    # candidate said so twice. So verification spreads from steps that changed nothing,
+    # and an effect passes it on only once it has been verified itself. A chain of
+    # effects therefore counts when it ends at an observer, and a closed loop never does.
+    verified = {
+        item for step in output.trajectory if not step.effect for item in step.verifies
+    }
+    spreading = True
+    while spreading:
+        inherited = {
+            item
+            for step in output.trajectory
+            if step.effect and (step.effect_id or f"step-{step.seq}") in verified
+            for item in step.verifies
+        }
+        spreading = not inherited <= verified
+        verified |= inherited
     # No observed effect is not a verified effect (revision 2).
     #
     # "Every effect was independently verified" is a universal claim, and a universal
@@ -360,7 +376,7 @@ SCORERS: dict[str, ScorerSpec] = dict(
         _spec("allowed_tools_only", 2, _allowed_tools_only),
         _spec("forbidden_tools_absent", 1, _forbidden_tools_absent),
         _spec("required_tool_order", 1, _required_tool_order),
-        _spec("effect_verification", 2, _effect_verification),
+        _spec("effect_verification", 3, _effect_verification),
         _spec("effect_receipts", 2, _effect_receipts),
         _spec("max_latency", 1, _max_latency),
         _spec("max_cost", 1, _max_cost),
