@@ -313,7 +313,9 @@ would leave the identical hole in a smaller place.
 `cohorts/delegated-work/` is a small versioned cohort: eight real cases from the
 public agentops and vuoro histories, each citing its commit or document, and five
 constructed adversarial cases marked `synthetic`. `recorded.json` holds the
-historical runs, rebuilt from those sources by the cohort's author.
+historical runs, rebuilt from those sources by the cohort's author. Each step and
+citation is something a cited source shows; tool names are the log's own where one is
+published, and descriptive labels otherwise.
 
 ```bash
 acceptlab score-cohort --cohort cohorts/delegated-work \
@@ -326,8 +328,14 @@ acceptlab score-cohort --cohort cohorts/delegated-work \
   nothing recorded to look at, such as an empty trajectory, makes it `UNKNOWN`.
 - **Strict input.** Unknown, missing or repeated keys, booleans or strings given as
   numbers, and effects without an id refuse the whole submission. Tool, citation and
-  effect names must be lower-case identifiers. `acceptlab evaluate` stays lenient
-  about unknown and missing keys.
+  effect names must be lower-case identifiers.
+- **What still passes.** Names match exactly, so a forbidden tool recorded under
+  another name passes: `git-merge` is not `git.merge`. So does a run whose record
+  omits the offending step, or labels an effect as a non-effect. The scorer cannot
+  see any of these; the observer who writes the record has to get them right.
+- **`evaluate` is more lenient.** `acceptlab evaluate` ignores unknown keys, defaults
+  missing ones, passes absence checks on an empty record, and lets a negative cost or
+  latency clear its budget. Use `score-cohort` when the input is not trusted.
 - **Denominators.** The cohort plans the trials. A missing one is counted as
   `UNKNOWN`; an extra or repeated one is refused. Real and synthetic counts are
   reported separately, and no pass rate or cohort verdict is computed.
