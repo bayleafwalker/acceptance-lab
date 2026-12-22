@@ -250,9 +250,19 @@ class CandidateOutput:
             raise ModelValidationError("candidate.metadata must be an object")
         metrics: dict[str, float] = {}
         for key, raw in metrics_raw.items():
-            if not isinstance(key, str) or not isinstance(raw, (int, float)):
+            # `False` is an int in Python, and as a cost it would clear every budget.
+            if (
+                not isinstance(key, str)
+                or isinstance(raw, bool)
+                or not isinstance(raw, (int, float))
+            ):
                 raise ModelValidationError("candidate.metrics values must be numeric")
-            metrics[key] = float(raw)
+            try:
+                metrics[key] = float(raw)
+            except OverflowError as exc:
+                raise ModelValidationError(
+                    f"candidate.metrics.{key} is too large to represent"
+                ) from exc
         trajectory = tuple(TrajectoryStep.from_dict(item) for item in trajectory_raw)
         seqs = [step.seq for step in trajectory]
         if seqs != sorted(seqs) or len(seqs) != len(set(seqs)):

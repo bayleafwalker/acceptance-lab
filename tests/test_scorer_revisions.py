@@ -248,7 +248,7 @@ class ComparabilityTests(unittest.TestCase):
         self.assertEqual(before, self.store.events(stream_id=old.run_id))
         self.assertEqual("PASS", self.store.get_run(old.run_id)["status"])
         self.assertIn("effect_verification@2", render_run_markdown(self.store, old.run_id))
-        with self.assertRaisesRegex(ValueError, "baseline=2 candidate=3"):
+        with self.assertRaisesRegex(ValueError, "baseline=2 candidate=4"):
             compare_payload(self.store, old.run_id, current.run_id)
 
     def test_an_unrecorded_revision_is_not_treated_as_a_match(self) -> None:

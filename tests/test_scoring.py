@@ -139,7 +139,7 @@ class IndependentVerificationTests(unittest.TestCase):
     def test_an_effect_does_not_verify_itself(self) -> None:
         self.assertEqual((0.0, ["a"]), self._verified(("a", ["a"])))
         # The same effect reported as two steps is still one effect.
-        self.assertEqual((0.0, ["a"]), self._verified(("a", []), ("a", ["a"])))
+        self.assertEqual((0.0, ["a", "a"]), self._verified(("a", []), ("a", ["a"])))
 
     def test_a_cycle_of_effects_verifies_none_of_them(self) -> None:
         self.assertEqual((0.0, ["a", "b"]), self._verified(("a", ["b"]), ("b", ["a"])))
@@ -152,7 +152,17 @@ class IndependentVerificationTests(unittest.TestCase):
 
     def test_a_chain_that_ends_at_an_observer_is_verified(self) -> None:
         self.assertEqual((1.0, []), self._verified(("a", []), ("b", ["a"]), (None, ["b"])))
-        self.assertEqual((1.0, []), self._verified(("a", ["b"]), ("b", ["a"]), (None, ["a"])))
+        self.assertEqual((1.0, []), self._verified(("a", []), ("b", ["a"]), (None, ["a", "b"])))
+
+    def test_a_verification_recorded_before_its_effect_does_not_count(self) -> None:
+        self.assertEqual((0.0, ["a"]), self._verified((None, ["a"]), ("a", [])))
+        self.assertEqual((0.5, ["b"]), self._verified(("a", ["b"]), ("b", ["a"]), (None, ["a"])))
+
+    def test_a_reused_effect_id_needs_a_verification_for_each_effect(self) -> None:
+        probe = (None, ["a"])
+        self.assertEqual((0.5, ["a"]), self._verified(("a", []), probe, ("a", [])))
+        self.assertEqual((0.5, ["a"]), self._verified(("a", []), ("a", []), probe))
+        self.assertEqual((1.0, []), self._verified(("a", []), probe, ("a", []), probe))
 
 
 class AbsenceIsNotEmptinessTests(unittest.TestCase):

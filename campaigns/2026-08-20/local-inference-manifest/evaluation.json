@@ -15,7 +15,7 @@
   "scorer_revisions": {
     "allowed_tools_only": 2,
     "effect_receipts": 2,
-    "effect_verification": 3,
+    "effect_verification": 4,
     "max_cost": 1,
     "max_latency": 1,
     "required_evidence_recall": 1,
@@ -167,7 +167,7 @@
       "hard_gate": true,
       "passed": true,
       "score": 1.0,
-      "scorer_revision": 3,
+      "scorer_revision": 4,
       "summary": "Every effect was independently verified"
     },
     {

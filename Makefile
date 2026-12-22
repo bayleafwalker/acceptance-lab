@@ -21,7 +21,7 @@ campaign:
 	$(PYTHON) scripts/run_campaign.py
 
 # Override from outside the checkout to test against a digest this repository does not hold.
-COHORT_PIN ?= 2777af08f8099dc0e0ceb489d4862d0c83a45de06871cccd95403332af45ff86
+COHORT_PIN ?= 0a6a77d6f68add144f8eea1d19b8b1df77d2d23dfbda82f7080390fdbd26a0b0
 
 cohort:
 	$(PYTHON) -m acceptance_lab score-cohort --cohort cohorts/delegated-work \

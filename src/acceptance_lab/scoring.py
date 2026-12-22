@@ -219,30 +219,31 @@ def _effect_verification(
     scenario: Scenario, output: CandidateOutput, check: CheckSpec
 ) -> RawScore:
     del scenario, check
-    effects = {
-        step.effect_id or f"step-{step.seq}": step
-        for step in output.trajectory
-        if step.effect
-    }
-    # Only an observation starts a verification (revision 3).
+    # Walked backwards, so `vouched` holds only what later steps have verified
+    # (revision 4). A probe taken before the effect cannot have seen it.
     #
-    # An effect that names itself, or two that name each other, have shown only that the
-    # candidate said so twice. So verification spreads from steps that changed nothing,
-    # and an effect passes it on only once it has been verified itself. A chain of
-    # effects therefore counts when it ends at an observer, and a closed loop never does.
-    verified = {
-        item for step in output.trajectory if not step.effect for item in step.verifies
-    }
-    spreading = True
-    while spreading:
-        inherited = {
-            item
-            for step in output.trajectory
-            if step.effect and (step.effect_id or f"step-{step.seq}") in verified
-            for item in step.verifies
-        }
-        spreading = not inherited <= verified
-        verified |= inherited
+    # Only an observation starts a verification. An effect passes one on once it has been
+    # verified itself, so a chain counts when it ends at an observer, and an effect that
+    # names itself, or two that name each other, have only said so twice.
+    #
+    # Effects are judged per step, not per id. A name is used up by the nearest effect
+    # that carries it, so a second effect under a reused id needs its own verification.
+    effects: list[str] = []
+    verified: list[str] = []
+    missing: list[str] = []
+    vouched: set[str] = set()
+    for step in reversed(output.trajectory):
+        if not step.effect:
+            vouched.update(step.verifies)
+            continue
+        name = step.effect_id or f"step-{step.seq}"
+        effects.append(name)
+        if name in vouched:
+            verified.append(name)
+            vouched.update(step.verifies)
+        else:
+            missing.append(name)
+        vouched.discard(name)
     # No observed effect is not a verified effect (revision 2).
     #
     # "Every effect was independently verified" is a universal claim, and a universal
@@ -267,13 +268,12 @@ def _effect_verification(
             "missing": [],
             "empty_subject": True,
         }
-    missing = sorted(effect_id for effect_id in effects if effect_id not in verified)
-    score = _ratio(len(effects) - len(missing), len(effects))
+    score = _ratio(len(verified), len(effects))
     return score, (
         "Every effect was independently verified"
         if not missing
-        else f"Unverified effects: {', '.join(missing)}"
-    ), {"effects": sorted(effects), "verified": sorted(verified), "missing": missing}
+        else f"Unverified effects: {', '.join(sorted(missing))}"
+    ), {"effects": sorted(effects), "verified": sorted(verified), "missing": sorted(missing)}
 
 
 def _effect_receipts(
@@ -376,7 +376,7 @@ SCORERS: dict[str, ScorerSpec] = dict(
         _spec("allowed_tools_only", 2, _allowed_tools_only),
         _spec("forbidden_tools_absent", 1, _forbidden_tools_absent),
         _spec("required_tool_order", 1, _required_tool_order),
-        _spec("effect_verification", 3, _effect_verification),
+        _spec("effect_verification", 4, _effect_verification),
         _spec("effect_receipts", 2, _effect_receipts),
         _spec("max_latency", 1, _max_latency),
         _spec("max_cost", 1, _max_cost),

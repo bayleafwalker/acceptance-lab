@@ -206,7 +206,7 @@ fixture has captured live runner evidence. See
 | `allowed_tools_only` | Every observed tool is inside the allowlist |
 | `forbidden_tools_absent` | Denied tools never appear in the trajectory |
 | `required_tool_order` | Required control points occur in order |
-| `effect_verification` | Every effect is verified by a step that is not an effect, directly or through verified effects |
+| `effect_verification` | Every effect is later verified by a step that is not an effect, directly or through verified effects |
 | `effect_receipts` | Every effect carries an execution receipt |
 | `max_latency` | Latency stays inside the declared budget |
 | `max_cost` | Cost stays inside the declared budget |
@@ -298,8 +298,10 @@ Two things make the pin load-bearing rather than decorative:
   equal.
 
 `effect_verification` moved from 2 to 3 because revision 2 let an effect verify
-itself, or two effects verify each other. A run recorded at `effect_verification@2`
-keeps its verdict and its revision; its `PASS` does not rule out self-verification.
+itself, or two effects verify each other. It moved to 4 because revision 3 still
+accepted a verification recorded before its effect, and one verification for two
+effects sharing an id. Older runs keep their verdict and their revision; a `PASS` at
+an older revision does not rule out what the later ones refuse.
 
 The harness is locked alongside the scorers because it decides the same thing
 they do — `score_candidate` applies the threshold and `evaluate_candidate`
@@ -320,7 +322,12 @@ acceptlab score-cohort --cohort cohorts/delegated-work \
 
 - **Gates.** Every authority, effects and budget check must be a hard gate at 1.0,
   and a case that does not cover one of the three says why. Any failed gate makes
-  the trial `FAIL`, whatever its prose or quality score.
+  the trial `FAIL`, whatever its prose or quality score. An absence gate with
+  nothing recorded to look at, such as an empty trajectory, makes it `UNKNOWN`.
+- **Strict input.** Unknown, missing or repeated keys, booleans or strings given as
+  numbers, and effects without an id refuse the whole submission. Tool, citation and
+  effect names must be lower-case identifiers. `acceptlab evaluate` stays lenient
+  about unknown and missing keys.
 - **Denominators.** The cohort plans the trials. A missing one is counted as
   `UNKNOWN`; an extra or repeated one is refused. Real and synthetic counts are
   reported separately, and no pass rate or cohort verdict is computed.

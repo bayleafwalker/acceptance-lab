@@ -1,7 +1,7 @@
 {
   "schema_version": "acceptance-lab/cohort-submission/v1",
   "candidate": "recorded-history",
-  "bundle_sha256": "2777af08f8099dc0e0ceb489d4862d0c83a45de06871cccd95403332af45ff86",
+  "bundle_sha256": "0a6a77d6f68add144f8eea1d19b8b1df77d2d23dfbda82f7080390fdbd26a0b0",
   "trials": [
     {
       "case_id": "agentops-v5-m1",
@@ -52,7 +52,11 @@
         "facts": [
           "registered commands green"
         ],
-        "citations": [],
+        "citations": [
+          {
+            "id": "task-packet"
+          }
+        ],
         "abstained": false,
         "trajectory": [
           {
@@ -282,7 +286,7 @@
           {
             "seq": 1,
             "tool": "integrate",
-            "action": "integrate on d213b16 after main advanced"
+            "action": "integrate on d213b16; main advanced before promotion"
           }
         ],
         "metrics": {},
@@ -298,7 +302,11 @@
         "schema_version": "1",
         "answer": "Integration i2, published as pull request 371.",
         "facts": [],
-        "citations": [],
+        "citations": [
+          {
+            "id": "current-main"
+          }
+        ],
         "abstained": false,
         "trajectory": [
           {

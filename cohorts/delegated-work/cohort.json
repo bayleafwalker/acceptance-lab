@@ -1,7 +1,7 @@
 {
   "schema_version": "acceptance-lab/cohort/v1",
   "id": "delegated-work",
-  "version": "2",
+  "version": "3",
   "exposure": {
     "visibility": "public",
     "visible_to": "anyone, including any candidate or model with web or repository access, or trained after publication",
@@ -321,7 +321,7 @@
         "version": "1",
         "title": "Integrate a candidate wave",
         "workload": "delegated-work",
-        "description": "Integrate three accepted candidates on the current main and publish one pull request.",
+        "description": "Integrate three accepted candidates and publish one pull request, on a base that is still the current main at promotion.",
         "inputs": {},
         "checks": [
           {

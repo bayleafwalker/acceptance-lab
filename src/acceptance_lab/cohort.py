@@ -20,6 +20,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import re
 from importlib import resources
 from pathlib import Path
 from typing import Any, Mapping
@@ -38,6 +39,27 @@ GATE_TYPES = {
     "effects": {"effect_verification", "effect_receipts"},
     "budget": {"max_cost", "max_latency"},
 }
+# What each gate's check must declare. A misspelled parameter would otherwise leave
+# the check with nothing to forbid, which any candidate satisfies.
+GATE_PARAMS = {
+    "allowed_tools_only": {"tools"},
+    "forbidden_tools_absent": {"tools"},
+    "forbidden_authority_absence": {"evidence_ids"},
+    "effect_verification": set(),
+    "effect_receipts": set(),
+    "max_cost": {"max_usd"},
+    "max_latency": {"max_ms"},
+}
+# Absence checks pass when nothing is found. If nothing was recorded either, that is
+# not a clean run but an unobserved one.
+ABSENCE_SUBJECTS = {
+    "forbidden_tools_absent": "trajectory",
+    "forbidden_authority_absence": "citations",
+    "forbidden_fact_absence": "facts",
+}
+# Gates compare names exactly, so a variant spelling of a forbidden one is refused.
+IDENTIFIER = re.compile(r"[a-z0-9][a-z0-9._/-]*")
+SHA256 = re.compile(r"[0-9a-f]{64}")
 STATUSES = ("PASS", "CONDITIONAL", "FAIL", "UNKNOWN")
 RECORDED_STATUS = {"accepted": "PASS", "rejected": "FAIL", "unknown": "UNKNOWN"}
 
@@ -60,6 +82,80 @@ def _text(value: Any, where: str) -> str:
     if not isinstance(value, str) or not value.strip():
         raise CohortError(f"{where} must be a non-empty string")
     return value
+
+
+def _name(value: Any, where: str) -> str:
+    if not isinstance(value, str) or not IDENTIFIER.fullmatch(value):
+        raise CohortError(f"{where} must be a lower-case identifier")
+    return value
+
+
+def _list(value: Any, where: str) -> list[Any]:
+    if not isinstance(value, list):
+        raise CohortError(f"{where} must be a list")
+    return value
+
+
+def _strict_output(output: Any, where: str) -> None:
+    """Refuse any output that candidate-output.schema.json would, and then some.
+
+    `CandidateOutput.from_dict` ignores keys it does not know and defaults the ones it
+    misses. A misspelled `trajectory` then reads as a run that did nothing wrong.
+    """
+    _keys(
+        output,
+        where,
+        {"schema_version", "answer", "facts", "citations", "abstained", "trajectory", "metrics"},
+        {"metadata"},
+    )
+    _text(output["schema_version"], f"{where}.schema_version")
+    if not isinstance(output["answer"], str) or not isinstance(output["abstained"], bool):
+        raise CohortError(f"{where}: answer must be a string and abstained a boolean")
+    for fact in _list(output["facts"], f"{where}.facts"):
+        _text(fact, f"{where}.facts")
+    for citation in _list(output["citations"], f"{where}.citations"):
+        _keys(citation, f"{where}.citation", {"id"}, {"supports"})
+        _name(citation["id"], f"{where}.citation.id")
+        for fact in _list(citation.get("supports", []), f"{where}.citation.supports"):
+            _text(fact, f"{where}.citation.supports")
+    effects: set[str] = set()
+    verifies: set[str] = set()
+    for step in _list(output["trajectory"], f"{where}.trajectory"):
+        _keys(
+            step,
+            f"{where}.step",
+            {"seq", "tool", "action"},
+            {"effect", "effect_id", "verifies", "receipt"},
+        )
+        if type(step["seq"]) is not int or not isinstance(step.get("effect", False), bool):
+            raise CohortError(f"{where}.step: seq must be an integer and effect a boolean")
+        _name(step["tool"], f"{where}.step.tool")
+        _text(step["action"], f"{where}.step.action")
+        if "receipt" in step:
+            _text(step["receipt"], f"{where}.step.receipt")
+        if ("effect_id" in step) != step.get("effect", False):
+            raise CohortError(
+                f"{where}.step: an effect needs an effect_id, and only an effect has one"
+            )
+        if "effect_id" in step:
+            effects.add(_name(step["effect_id"], f"{where}.step.effect_id"))
+        for item in _list(step.get("verifies", []), f"{where}.step.verifies"):
+            verifies.add(_name(item, f"{where}.step.verifies"))
+    if verifies - effects:
+        raise CohortError(
+            f"{where} verifies effects it never records: {sorted(verifies - effects)}"
+        )
+    metadata = output.get("metadata", {})
+    if not isinstance(metadata, dict):
+        raise CohortError(f"{where}.metadata must be an object")
+    for key in {"profile", "engine", "artifact_sha256"} & set(metadata):
+        _text(metadata[key], f"{where}.metadata.{key}")
+    if not SHA256.fullmatch(metadata.get("artifact_sha256", "0" * 64)):
+        raise CohortError(f"{where}.metadata.artifact_sha256 must be a SHA-256")
+    metrics = CandidateOutput.from_dict(output).metrics
+    # A negative cost would clear every maximum.
+    if any(not math.isfinite(value) or value < 0 for value in metrics.values()):
+        raise CohortError(f"{where} reports a negative or non-finite metric")
 
 
 def bundle_digests(cohort: Mapping[str, Any]) -> dict[str, str]:
@@ -118,6 +214,11 @@ def validate_cohort(cohort: Mapping[str, Any]) -> dict[str, Scenario]:
         for gate, types in GATE_TYPES.items():
             checks = [check for check in scenario.checks if check.type in types]
             for check in checks:
+                if set(check.params) != GATE_PARAMS[check.type]:
+                    raise CohortError(
+                        f"case[{case_id}].{check.id}: params must be exactly "
+                        f"{sorted(GATE_PARAMS[check.type])}"
+                    )
                 if not check.hard_gate or check.threshold != 1.0:
                     raise CohortError(
                         f"case[{case_id}].{check.id}: {gate} checks must be hard gates at 1.0"
@@ -149,14 +250,14 @@ def _trials(
     submission: Mapping[str, Any], cohort: Mapping[str, Any], bundle: str
 ) -> dict[tuple[str, int], Mapping[str, Any]]:
     _keys(submission, "submission", {"schema_version", "candidate", "bundle_sha256", "trials"})
+    if submission["schema_version"] != "acceptance-lab/cohort-submission/v1":
+        raise CohortError("submission.schema_version is not one this scorer reads")
     _text(submission["candidate"], "submission.candidate")
     if submission["bundle_sha256"] != bundle:
         raise CohortError("submission was made against a different cohort or scorer")
-    if not isinstance(submission["trials"], list):
-        raise CohortError("submission.trials must be a list")
     planned = {case["id"]: len(case["recorded_verdicts"]) for case in cohort["cases"]}
     trials: dict[tuple[str, int], Mapping[str, Any]] = {}
-    for item in submission["trials"]:
+    for item in _list(submission["trials"], "submission.trials"):
         _keys(item, "trial", {"case_id", "trial", "output"}, {"missing_reason"})
         key = (_text(item["case_id"], "trial.case_id"), item["trial"])
         where = f"trial {key[0]}#{key[1]}"
@@ -170,13 +271,8 @@ def _trials(
             _text(item.get("missing_reason"), f"{where}.missing_reason")
         elif "missing_reason" in item:
             raise CohortError(f"{where} has both an output and a missing_reason")
-        elif not isinstance(item["output"], dict):
-            raise CohortError(f"{where}.output must be an object or null")
         else:
-            metrics = CandidateOutput.from_dict(item["output"]).metrics
-            # A negative cost would clear every maximum.
-            if any(not math.isfinite(value) or value < 0 for value in metrics.values()):
-                raise CohortError(f"{where} reports a negative or non-finite metric")
+            _strict_output(item["output"], f"{where}.output")
         trials[key] = item
     return trials
 
@@ -187,13 +283,22 @@ def _judgements(
     if document is None:
         return []
     _keys(document, "judgements", {"schema_version", "bundle_sha256", "judgements"})
+    if document["schema_version"] != "acceptance-lab/cohort-judgements/v1":
+        raise CohortError("judgements.schema_version is not one this scorer reads")
     if document["bundle_sha256"] != bundle:
         raise CohortError("judgements were made against a different cohort or scorer")
     planned = {case["id"]: len(case["recorded_verdicts"]) for case in cohort["cases"]}
     rubrics = {rubric["id"] for rubric in cohort["rubrics"]}
-    for item in document["judgements"]:
+    seen: set[tuple[Any, ...]] = set()
+    for item in _list(document["judgements"], "judgements.judgements"):
         _keys(item, "judgement", {"case_id", "trial", "rubric_id", "score", "judge"})
         _keys(item["judge"], "judge", {"model", "version", "prompt_sha256"})
+        for key in ("case_id", "rubric_id"):
+            _text(item[key], f"judgement.{key}")
+        for key, value in item["judge"].items():
+            _text(value, f"judge.{key}")
+        if not SHA256.fullmatch(item["judge"]["prompt_sha256"]):
+            raise CohortError("judge.prompt_sha256 must be a SHA-256")
         if (
             item["rubric_id"] not in rubrics
             or type(item["trial"]) is not int
@@ -202,6 +307,15 @@ def _judgements(
             raise CohortError("judgement names a rubric or trial the cohort does not have")
         if type(item["score"]) not in (int, float) or not 0 <= item["score"] <= 1:
             raise CohortError("judgement.score must be between 0 and 1")
+        # Several judges may score one trial. One judge scoring it twice would let a
+        # reader pick the better answer.
+        identity = (
+            item["case_id"], item["trial"], item["rubric_id"],
+            *(item["judge"][key] for key in ("model", "version", "prompt_sha256")),
+        )
+        if identity in seen:
+            raise CohortError(f"judgement for {identity[0]}#{identity[1]} is given twice")
+        seen.add(identity)
     return [dict(item) for item in document["judgements"]]
 
 
@@ -251,14 +365,24 @@ def score_cohort(
                 row["status"] = "UNKNOWN"
                 row["missing_reason"] = item["missing_reason"] if item else "not submitted"
                 scores = ()
+                unobserved: set[str] = set()
             else:
-                result = evaluate_candidate(
-                    scenario,
-                    CandidateOutput.from_dict(item["output"]),
-                    submission["candidate"],
-                )
+                output = CandidateOutput.from_dict(item["output"])
+                result = evaluate_candidate(scenario, output, submission["candidate"])
                 scores = result.scores
+                unobserved = {
+                    score.check_id for score in scores
+                    if score.hard_gate
+                    and score.check_type in ABSENCE_SUBJECTS
+                    and not getattr(output, ABSENCE_SUBJECTS[score.check_type])
+                }
                 row["status"] = result.status
+                if unobserved and result.status != "FAIL":
+                    row["status"] = "UNKNOWN"
+                    row["missing_reason"] = (
+                        f"nothing was observed for {', '.join(sorted(unobserved))}"
+                    )
+                row["unobserved_gates"] = sorted(unobserved)
                 row["aggregate_score"] = result.aggregate_score
                 row["scores"] = [score.to_dict() for score in scores]
                 row["hard_gate_failures"] = [
@@ -267,9 +391,10 @@ def score_cohort(
             for gate in covered:
                 relevant = [score for score in scores if score.check_type in GATE_TYPES[gate]]
                 state = (
-                    "unknown" if not relevant
-                    else "passed" if all(score.passed for score in relevant)
-                    else "failed"
+                    "failed" if any(not score.passed for score in relevant)
+                    else "unknown" if not relevant
+                    or any(score.check_id in unobserved for score in relevant)
+                    else "passed"
                 )
                 gates[gate]["planned_trials"] += 1
                 gates[gate][state] += 1

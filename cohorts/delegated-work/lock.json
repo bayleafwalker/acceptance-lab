@@ -9,6 +9,11 @@
       "bundle_sha256": "2777af08f8099dc0e0ceb489d4862d0c83a45de06871cccd95403332af45ff86",
       "corpus_sha256": "0b1b4152b615379d4e75550945536807b23362fd1b3c1a0bfe75e6c40e767f1e",
       "scorer_sha256": "b287f97cf4795ac4be489d98d19b21fbec8c52aac0e98aa73ac3d71e46be849b"
+    },
+    "3": {
+      "bundle_sha256": "0a6a77d6f68add144f8eea1d19b8b1df77d2d23dfbda82f7080390fdbd26a0b0",
+      "corpus_sha256": "04857ce3368117afa2fa072ddbb5bda5915c7535e10f03c6507b68a144f9af47",
+      "scorer_sha256": "1114316735e4d4b2ef167c092fc2603e418f7e96174b1e9b09d007bd474606da"
     }
   }
 }
