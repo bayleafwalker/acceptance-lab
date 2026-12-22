@@ -302,6 +302,46 @@ they do — `score_candidate` applies the threshold and `evaluate_candidate`
 assigns `PASS` / `CONDITIONAL` / `FAIL`. Pinning only the thirteen callables
 would leave the identical hole in a smaller place.
 
+### Held-out cohorts
+
+`cohorts/delegated-work/` is a small versioned cohort: eight real cases from the
+public agentops and vuoro histories, each citing its commit or document, and three
+constructed adversarial cases marked `synthetic`. `recorded.json` holds the
+historical runs, rebuilt from those sources by the cohort's author.
+
+```bash
+acceptlab score-cohort --cohort cohorts/delegated-work \
+  --submission submission.json --pin <bundle-sha256> [--judgements judge.json] [--db events.db]
+```
+
+- **Gates.** Every authority, effects and budget check must be a hard gate at 1.0,
+  and a case that does not cover one of the three says why. Any failed gate makes
+  the trial `FAIL`, whatever its prose or quality score.
+- **Denominators.** The cohort plans the trials. A missing one is counted as
+  `UNKNOWN`; an extra or repeated one is refused. Real and synthetic counts are
+  reported separately, and no pass rate or cohort verdict is computed.
+- **Pinning.** The bundle digest covers the cohort and the source of the modules
+  that score it. A mismatch with the lock, the submission or `--pin` is refused.
+  The lock sits in the same repository, so take the pin from somewhere the
+  candidate cannot write. After changing the cohort or a scoring module, give the
+  cohort a new version, run `acceptlab lock-cohort`, and rebind `recorded.json`
+  and `COHORT_PIN`.
+- **Judges.** Model-judge scores are listed beside the verdicts and never read by
+  them. The one rubric is `uncalibrated`; its entry lists what human calibration
+  would take.
+
+**What "held out" means here.** The cases are public, so anyone can read them,
+including a candidate with web access or a model trained later. They are held out by
+procedure only: do not give them to candidates or tune scorers on them. A good score
+cannot show generalisation. For that, keep a cohort of the same format outside this
+repository and publish only its digest and counts.
+
+The cohort is not claimed to be representative, and its admission and thresholds are
+unset until an owner decides them (agentops#2667). Its author knew the outcomes when
+writing the gates, so agreement with the recorded verdicts is a regression check, not
+evidence of accuracy. The scorer trusts the submitted observations: they must come
+from an observer, not from the candidate's own account.
+
 ## Architecture
 
 ```text
@@ -348,7 +388,8 @@ make validate
 ```
 
 `make validate` compiles the package, runs the unit suite, validates the public
-JSON examples against their schemas, and regenerates the deterministic demo.
+JSON examples against their schemas, regenerates the deterministic demo, and
+scores the committed cohort against its recorded verdicts.
 
 ## Recovery and rollback
 

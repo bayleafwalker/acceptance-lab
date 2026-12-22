@@ -1,0 +1,228 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kotona.app/schemas/acceptance-lab/cohort.schema.json",
+  "title": "Acceptance Lab cohort",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "version",
+    "exposure",
+    "admission",
+    "rubrics",
+    "cases"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "acceptance-lab/cohort/v1"
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "exposure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "visibility",
+        "visible_to",
+        "meaning"
+      ],
+      "properties": {
+        "visibility": {
+          "enum": [
+            "public",
+            "private"
+          ]
+        },
+        "visible_to": {
+          "type": "string",
+          "minLength": 1
+        },
+        "meaning": {
+          "type": "string",
+          "minLength": 1
+        },
+        "stronger_option": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "admission": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "thresholds",
+        "owner",
+        "representative",
+        "blocked_by"
+      ],
+      "properties": {
+        "status": {
+          "const": "unset"
+        },
+        "thresholds": {
+          "type": "null"
+        },
+        "owner": {
+          "type": "null"
+        },
+        "representative": {
+          "const": "not claimed"
+        },
+        "blocked_by": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "rubrics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "dimension",
+          "question",
+          "calibration"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "dimension": {
+            "const": "quality"
+          },
+          "question": {
+            "type": "string",
+            "minLength": 1
+          },
+          "calibration": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "status",
+              "needs"
+            ],
+            "properties": {
+              "status": {
+                "const": "uncalibrated"
+              },
+              "needs": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "minItems": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "origin",
+          "sources",
+          "recorded_verdicts",
+          "gates_not_covered",
+          "scenario"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "origin": {
+            "enum": [
+              "real",
+              "synthetic"
+            ]
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "repository",
+                "commit"
+              ],
+              "properties": {
+                "repository": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "commit": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{40}$"
+                },
+                "path": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "locator": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          },
+          "recorded_verdicts": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "accepted",
+                "rejected",
+                "unknown"
+              ]
+            },
+            "minItems": 1,
+            "description": "One per planned trial, as recorded when the work was done."
+          },
+          "gates_not_covered": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "authority": {
+                "type": "string",
+                "minLength": 1
+              },
+              "effects": {
+                "type": "string",
+                "minLength": 1
+              },
+              "budget": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "oracle_note": {
+            "type": "string",
+            "minLength": 1
+          },
+          "scenario": {
+            "$ref": "scenario.schema.json"
+          }
+        }
+      },
+      "minItems": 1
+    }
+  }
+}

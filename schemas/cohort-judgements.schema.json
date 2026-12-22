@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kotona.app/schemas/acceptance-lab/cohort-judgements.schema.json",
+  "title": "Acceptance Lab advisory cohort judgements",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "bundle_sha256",
+    "judgements"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "acceptance-lab/cohort-judgements/v1"
+    },
+    "bundle_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "judgements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "case_id",
+          "trial",
+          "rubric_id",
+          "score",
+          "judge"
+        ],
+        "properties": {
+          "case_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "trial": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "rubric_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "score": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "judge": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "model",
+              "version",
+              "prompt_sha256"
+            ],
+            "properties": {
+              "model": {
+                "type": "string",
+                "minLength": 1
+              },
+              "version": {
+                "type": "string",
+                "minLength": 1
+              },
+              "prompt_sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

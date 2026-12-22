@@ -4,13 +4,21 @@ import json
 from pathlib import Path
 
 from jsonschema import Draft202012Validator
+from referencing import Registry
 
 
 def validate_group(root: Path, schema_name: str, example_globs: tuple[str, ...]) -> None:
     schema_path = root / "schemas" / schema_name
     schema = json.loads(schema_path.read_text(encoding="utf-8"))
     Draft202012Validator.check_schema(schema)
-    validator = Draft202012Validator(schema)
+    registry = Registry().with_contents(
+        (other["$id"], other)
+        for other in (
+            json.loads(path.read_text(encoding="utf-8"))
+            for path in sorted((root / "schemas").glob("*.json"))
+        )
+    )
+    validator = Draft202012Validator(schema, registry=registry)
     for pattern in example_globs:
         for path in sorted(root.glob(pattern)):
             value = json.loads(path.read_text(encoding="utf-8"))
@@ -33,6 +41,9 @@ def main() -> None:
         "candidate-output.schema.json",
         ("examples/outputs/*.json", "campaigns/*/*/candidate-output.json"),
     )
+    validate_group(root, "cohort.schema.json", ("cohorts/*/cohort.json",))
+    validate_group(root, "cohort-submission.schema.json", ("cohorts/*/recorded.json",))
+    validate_group(root, "cohort-judgements.schema.json", ())
 
 
 if __name__ == "__main__":
