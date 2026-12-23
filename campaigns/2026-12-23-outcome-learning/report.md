@@ -10,7 +10,7 @@ This report changes no policy. Adopting anything in it is an owner's decision.
 
 Sample rule: at least 29 independent units, the fewest that can rule out a loss rate above 10% with 95% confidence when nothing is lost. The rate is a choice, not a derived value. It was set on 2026-12-23, after the results were known.
 
-A benefit counts only if no recorded cost rises and either one cost falls by 10% or more, or 10% more units meet the requirement. With no recorded cost, no benefit counts.
+A benefit counts only if no recorded cost rises and either one cost falls by 10% or more, or 10% more units meet the requirement. With no recorded cost, or only costs that are zero everywhere, no benefit counts.
 
 A recorded run in a private repository, which readers cannot check, was also examined. The verdict is inconclusive. It never counts towards the consumers needed.
 
@@ -37,6 +37,6 @@ Should an approved household action be released before or after the approval is 
 
 ## Trusted, not checked
 
-- Each consumer entry holds its own observations. Exact copies under two names are refused; altered copies are not detected.
-- Every excluded unit is listed. A unit left out without a word is not detected.
+- Each consumer entry holds its own observations. The same numbers under two names are refused, also when reordered or with renamed units or costs. Copies with altered numbers are not detected.
+- Excluded units are listed with their reasons but do not change the advice, however many there are and even if the reason is that the candidate failed. A unit left out without a word is not detected.
 - Burden is shown and must be known, but it is not weighed against the benefit. The owner has to judge that.

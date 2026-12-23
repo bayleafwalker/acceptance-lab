@@ -380,16 +380,18 @@ readers cannot check, was also examined. Its verdict is inconclusive and it is n
   one decision support no rate, and a unit the reference failed cannot show a loss.
 - **Benefit.** No recorded cost may rise, in median or in total. One cost must fall by at
   least 10%, or at least 10% more units must meet the requirement. With no recorded cost,
-  no benefit counts.
+  or only costs that are zero everywhere, no benefit counts.
 - **Unknown stays unknown.** Rework, review time and operator time are `null` until
   someone measures them, and a consumer with an unknown burden never counts as ready.
 - **Extraction advice.** Two ready consumers that use the event contract give `adopt`;
   two ready consumers that do not give `retain`; anything less gives `inconclusive`.
   Consolidating with another contract is left to the owner. No result changes policy.
-- **Trusted, not checked.** Exact copies of one consumer's observations under another name
-  are refused, but altered copies are not detected. Excluded units must be listed with
-  reasons, but one left out without a word is not detected. Burden must be known, but is
-  not weighed against the benefit.
+- **Trusted, not checked.** The same numbers under two consumer names are refused, also when
+  reordered or with renamed units or costs, but copies with altered numbers are not
+  detected. Excluded units must be listed with reasons, but they do not change the advice,
+  however many there are and even if the reason is that the candidate failed. A unit left
+  out without a word is not detected. Burden must be known, but is not weighed against the
+  benefit.
 - **Citations.** Each source is a repository, full commit, path and exact quotes. CI does
   not fetch them. With checkouts of the cited public repositories in one directory, run
   `python -m acceptance_lab.outcomes campaigns/2026-12-23-outcome-learning --sources <dir>`.

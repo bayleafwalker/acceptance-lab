@@ -20,15 +20,15 @@ from pathlib import Path
 from statistics import median
 from typing import Any
 
-from acceptance_lab.util import canonical_json, load_json, write_text
+from acceptance_lab.util import load_json, write_text
 
 SCHEMA = "acceptance-lab/outcome-campaign/v1"
 BURDENS = ("rework", "review_minutes", "operator_minutes")
 MAX_MARGIN = 0.10
 MIN_BENEFIT = 0.10
 TRUST = (
-    "Each consumer entry holds its own observations. Exact copies under two names are refused; altered copies are not detected.",
-    "Every excluded unit is listed. A unit left out without a word is not detected.",
+    "Each consumer entry holds its own observations. The same numbers under two names are refused, also when reordered or with renamed units or costs. Copies with altered numbers are not detected.",
+    "Excluded units are listed with their reasons but do not change the advice, however many there are and even if the reason is that the candidate failed. A unit left out without a word is not detected.",
     "Burden is shown and must be known, but it is not weighed against the benefit. The owner has to judge that.",
 )
 NO_POLICY = "This report changes no policy. Adopting anything in it is an owner's decision."
@@ -51,7 +51,14 @@ def loss_bound(losses: int, n: int) -> float:
     low, high = 0.0, 1.0
     for _ in range(60):
         p = (low + high) / 2
-        at_most = sum(math.comb(n, k) * p**k * (1 - p) ** (n - k) for k in range(losses + 1))
+        # Logarithms, because the factors leave the range of a float in large samples.
+        at_most = math.fsum(
+            math.exp(
+                math.lgamma(n + 1) - math.lgamma(k + 1) - math.lgamma(n - k + 1)
+                + k * math.log(p) + (n - k) * math.log1p(-p)
+            )
+            for k in range(losses + 1)
+        )
         low, high = (p, high) if at_most > 0.05 else (low, p)
     return high
 
@@ -117,8 +124,12 @@ def _validate_units(consumer: dict[str, Any], where: str) -> None:
                 _number(value, f"{here}.{name}")
 
 
-def _observations(consumer: dict[str, Any]) -> list[str]:
-    return sorted(canonical_json([u["reference"], u["candidate"]]) for u in consumer["units"])
+def _observations(consumer: dict[str, Any]) -> list[Any]:
+    """The numbers alone, compared by value, without the order or names of units and costs."""
+    return sorted(
+        [(unit[arm]["met"], sorted(unit[arm]["measures"].values())) for arm in ("reference", "candidate")]
+        for unit in consumer["units"]
+    )
 
 
 def validate(document: dict[str, Any]) -> None:
@@ -204,8 +215,12 @@ def _consumer(consumer: dict[str, Any], declared: dict[str, Any]) -> dict[str, A
     unknown = [name for name in BURDENS if consumer["burden"][name] is None]
     # Every measure is a cost. If any got worse, in the middle or in total, the result
     # is mixed, and a mixed result is not an improvement. With no cost recorded, nobody
-    # can tell whether it is mixed.
-    pairs = [[(m[f"reference_{k}"], m[f"candidate_{k}"]) for k in ("median", "total")] for m in measures.values()]
+    # can tell whether it is mixed. A cost that is zero everywhere is not a recorded cost.
+    recorded = [
+        m for name, m in measures.items()
+        if any(u[arm]["measures"][name] for u in units for arm in ("reference", "candidate"))
+    ]
+    pairs = [[(m[f"reference_{k}"], m[f"candidate_{k}"]) for k in ("median", "total")] for m in recorded]
     no_worse = bool(pairs) and all(c <= r for costs in pairs for r, c in costs)
     cheaper = any(all(r > 0 and (r - c) / r >= MIN_BENEFIT for r, c in costs) for costs in pairs)
     improved = no_worse and (cheaper or (gained - lost) / len(units) >= MIN_BENEFIT)
@@ -307,7 +322,7 @@ def markdown(report: dict[str, Any]) -> str:
         *(f"- {reason}" for reason in extraction["reasons"]), "", report["notice"], "",
         f"Sample rule: {report['sample_rule']}", "",
         f"A benefit counts only if no recorded cost rises and either one cost falls by {MIN_BENEFIT:.0%} or more, "
-        f"or {MIN_BENEFIT:.0%} more units meet the requirement. With no recorded cost, no benefit counts.", "",
+        f"or {MIN_BENEFIT:.0%} more units meet the requirement. With no recorded cost, or only costs that are zero everywhere, no benefit counts.", "",
     ]
     if report["private_runs"]["note"]:
         lines += [report["private_runs"]["note"], ""]

@@ -8,6 +8,8 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+from fractions import Fraction
+from math import comb
 from pathlib import Path
 
 from acceptance_lab.outcomes import SCHEMA, build_report, check_sources, loss_bound, main, markdown, smallest_sample
@@ -95,6 +97,17 @@ class RuleTests(unittest.TestCase):
         self.assertEqual(smallest_sample(0.1), 29)
         self.assertAlmostEqual(loss_bound(0, 29), 1 - 0.05 ** (1 / 29))
         self.assertEqual(loss_bound(3, 3), 1.0)
+
+    def test_the_bound_is_right_for_large_samples(self) -> None:
+        def at_most(losses: int, n: int, p: Fraction) -> Fraction:
+            a, b = p.numerator, p.denominator
+            return Fraction(sum(comb(n, k) * a**k * (b - a) ** (n - k) for k in range(losses + 1)), b**n)
+
+        for losses, n in ((1, 40), (7, 90), (1500, 3000)):
+            with self.subTest(losses=losses, n=n):
+                bound, step = Fraction(round(loss_bound(losses, n) * 10**6), 10**6), Fraction(2, 10**6)
+                self.assertGreater(at_most(losses, n, bound - step), Fraction(1, 20))
+                self.assertLess(at_most(losses, n, bound + step), Fraction(1, 20))
 
     def test_the_sample_rule_is_written_from_the_numbers(self) -> None:
         document = invented()
@@ -192,6 +205,60 @@ class RuleTests(unittest.TestCase):
             with self.subTest(change.__name__):
                 self.assertFalse(self.value_with(change))
 
+    def test_a_saving_must_show_in_both_the_median_and_the_total(self) -> None:
+        def median_only(units):
+            units[0]["reference"]["measures"]["minutes"] = units[0]["candidate"]["measures"]["minutes"] = 9000
+
+        def total_only(units):
+            for unit in units:
+                unit["candidate"]["measures"]["minutes"] = 20
+            units[0]["reference"]["measures"]["minutes"] = 9000
+
+        for change in (median_only, total_only):
+            with self.subTest(change.__name__):
+                self.assertFalse(self.value_with(change))
+
+    def test_losses_are_taken_off_the_gains(self) -> None:
+        for lost, shown in ((0, True), (1, False)):
+            document = invented(70)
+            for i, unit in enumerate(document["consumers"][0]["units"]):
+                unit["reference"]["met"] = i >= 7
+                unit["candidate"]["met"] = i < 70 - lost
+                unit["candidate"]["measures"]["minutes"] = 20
+            consumer = first(document)
+            self.assertEqual((consumer["status"], consumer["gained"], consumer["lost"]), ("no-material-loss", 7, lost))
+            self.assertEqual(consumer["decision_value_shown"], shown)
+
+    def test_a_cost_that_is_always_zero_is_no_recorded_cost(self) -> None:
+        def change(units):
+            for i, unit in enumerate(units):
+                unit["reference"]["met"] = i >= 4
+                unit["reference"]["measures"] = {"minutes": 0}
+                unit["candidate"]["measures"] = {"minutes": 0.0}
+
+        self.assertFalse(self.value_with(change))
+
+    def test_copied_numbers_are_refused_however_they_are_written(self) -> None:
+        def as_float(units):
+            for unit in units:
+                for arm in ("reference", "candidate"):
+                    unit[arm]["measures"]["minutes"] = float(unit[arm]["measures"]["minutes"])
+
+        def renamed(units):
+            for unit in units:
+                for arm in ("reference", "candidate"):
+                    unit[arm]["measures"] = {"hours": unit[arm]["measures"]["minutes"]}
+
+        for change in (as_float, renamed, list.reverse):
+            document = invented()
+            original, other = document["consumers"]
+            for i, unit in enumerate(original["units"]):
+                unit["reference"]["measures"]["minutes"] = 20 + i
+            other["units"] = copy.deepcopy(original["units"])
+            change(other["units"])
+            with self.subTest(change.__name__), self.assertRaisesRegex(ValueError, "same observations"):
+                build_report(document)
+
     def test_a_gain_needs_recorded_costs_that_did_not_rise(self) -> None:
         def gain(count, cost):
             def change(units):
@@ -211,11 +278,18 @@ class RuleTests(unittest.TestCase):
     def test_excluded_units_are_printed_with_their_reason(self) -> None:
         document = invented()
         document["consumers"][0]["excluded"] = [{"id": "x1", "reason": "the power failed"}]
-        self.assertIn("Excluded units: x1: the power failed.", markdown(build_report(document)))
+        text = markdown(build_report(document))
+        self.assertIn("Excluded units: x1: the power failed.", text)
+        self.assertIn("Excluded units: none declared.", text)
 
     def test_the_report_says_what_it_trusts(self) -> None:
         text = markdown(build_report(invented()))
-        for part in ("altered copies are not detected", "left out without a word", "not weighed against the benefit"):
+        for part in (
+            "altered numbers are not detected",
+            "left out without a word",
+            "do not change the advice, however many",
+            "not weighed against the benefit",
+        ):
             self.assertIn(part, text)
 
     def test_malformed_campaigns_are_refused(self) -> None:

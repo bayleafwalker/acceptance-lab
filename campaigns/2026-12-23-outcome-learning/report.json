@@ -80,8 +80,8 @@
   "policy_effect": "none",
   "notice": "This report changes no policy. Adopting anything in it is an owner's decision.",
   "trusted_not_checked": [
-    "Each consumer entry holds its own observations. Exact copies under two names are refused; altered copies are not detected.",
-    "Every excluded unit is listed. A unit left out without a word is not detected.",
+    "Each consumer entry holds its own observations. The same numbers under two names are refused, also when reordered or with renamed units or costs. Copies with altered numbers are not detected.",
+    "Excluded units are listed with their reasons but do not change the advice, however many there are and even if the reason is that the candidate failed. A unit left out without a word is not detected.",
     "Burden is shown and must be known, but it is not weighed against the benefit. The owner has to judge that."
   ]
 }
