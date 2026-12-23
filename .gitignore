@@ -13,3 +13,8 @@ dist/
 # from nearest-marker rooting; not committed in this repo)
 .auditctl/
 _artifacts/*/audit*/
+
+# Tracker: only the backend marker is shared.
+.sprintctl/*
+!.sprintctl/backend.json
+.envrc.local
