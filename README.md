@@ -241,7 +241,7 @@ cannot support.
 
 ### `campaigns/` holds regenerable fixtures, not settlement records
 
-`scripts/run_campaign.py` re-derives every file under `campaigns/<date>/` from the
+`scripts/run_campaign.py` re-derives every file under `campaigns/2026-08-20/` from the
 current build and `make campaign` fails when the committed bytes differ. So these
 are **build outputs**, and their directory date names when the case was written,
 not when a score was taken.
@@ -366,6 +366,37 @@ writing the gates, so agreement with the recorded verdicts is a regression check
 evidence of accuracy. The scorer trusts the submitted observations: they must come
 from an observer, not from the candidate's own account.
 
+### Outcome campaigns
+
+`campaigns/2026-12-23-outcome-learning/` looks at one past decision in Homelab Analytics,
+with Counterfactual Ops used only as an experiment. `make outcomes` rebuilds
+[the report](campaigns/2026-12-23-outcome-learning/report.md) from `campaign.json` and
+fails when the committed report differs. A recorded run in a private repository, which
+readers cannot check, was also examined. Its verdict is inconclusive and it is not counted.
+
+- **Too small means `inconclusive`.** The minimum sample follows from the loss rate the
+  campaign wants to rule out, which may be at most 10%. That 10% is a choice without
+  further justification, and here it was set after the results were known. Repeats of
+  one decision support no rate, and a unit the reference failed cannot show a loss.
+- **Benefit.** No recorded cost may rise, in median or in total. One cost must fall by at
+  least 10%, or at least 10% more units must meet the requirement. With no recorded cost,
+  no benefit counts.
+- **Unknown stays unknown.** Rework, review time and operator time are `null` until
+  someone measures them, and a consumer with an unknown burden never counts as ready.
+- **Extraction advice.** Two ready consumers that use the event contract give `adopt`;
+  two ready consumers that do not give `retain`; anything less gives `inconclusive`.
+  Consolidating with another contract is left to the owner. No result changes policy.
+- **Trusted, not checked.** Exact copies of one consumer's observations under another name
+  are refused, but altered copies are not detected. Excluded units must be listed with
+  reasons, but one left out without a word is not detected. Burden must be known, but is
+  not weighed against the benefit.
+- **Citations.** Each source is a repository, full commit, path and exact quotes. CI does
+  not fetch them. With checkouts of the cited public repositories in one directory, run
+  `python -m acceptance_lab.outcomes campaigns/2026-12-23-outcome-learning --sources <dir>`.
+- **Crash probe.** `hla-crash-probe.json` is the recorded output of `hla_crash_probe.py`,
+  which needs a Homelab Analytics checkout and its dependencies. CI checks that the
+  campaign matches the recording but does not run the probe.
+
 ## Architecture
 
 ```text
@@ -412,8 +443,8 @@ make validate
 ```
 
 `make validate` compiles the package, runs the unit suite, validates the public
-JSON examples against their schemas, regenerates the deterministic demo, and
-scores the committed cohort against its recorded verdicts.
+JSON examples against their schemas, regenerates the deterministic demo, scores the
+committed cohort against its recorded verdicts, and rebuilds the outcome campaign.
 
 ## Recovery and rollback
 

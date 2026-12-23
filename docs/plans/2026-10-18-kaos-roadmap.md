@@ -24,7 +24,7 @@ For each item: reconcile current source/observations and existing work; specify 
 
 **Goal / feature / sourcing:** G11 / F11 / build. **Served item:** acceptance-lab#2686.
 
-**Current state / gap:** Existing baseline/candidate comparison is prototype evidence; extraction into Vuoro requires two real consumers.
+**Current state / gap:** The [first campaign](../../campaigns/2026-12-23-outcome-learning/report.md) covers one Homelab Analytics decision and is inconclusive. A recorded run in a private repository, which readers cannot check, was also examined; its verdict is inconclusive. Still missing: enough independent outcomes from two consumers, with recorded rework, review time and operator time.
 
 **Work:** Run one local-inference and one HLA or creative campaign; compare accepted outcomes, uncertainty, rework and review cost; evaluate whether shared event contract merits adapter adoption, retention or consolidation.
 
