@@ -1,0 +1,85 @@
+{
+  "script_sha256": "c1fe388c68f7e6881ee6f053b58ff83f559d43e7c36892ccaafd6e929d8dcce1",
+  "repository": "https://github.com/bayleafwalker/homelab-analytics",
+  "observed_on": "2026-12-23",
+  "runs": {
+    "72907936af4830f1eb530e0d7da9497b5ceeabd0": [
+      {
+        "crash_point": "none",
+        "releases": 1,
+        "retry_http_status": 409,
+        "final_status": "approved"
+      },
+      {
+        "crash_point": "before-release",
+        "releases": 1,
+        "retry_http_status": 200,
+        "final_status": "approved"
+      },
+      {
+        "crash_point": "after-release",
+        "releases": 2,
+        "retry_http_status": 200,
+        "final_status": "approved"
+      },
+      {
+        "crash_point": "after-resolution",
+        "releases": 1,
+        "retry_http_status": 409,
+        "final_status": "approved"
+      }
+    ],
+    "859b5fae1f8106de3f6d2f6b40be1e8692ff2245": [
+      {
+        "crash_point": "none",
+        "releases": 1,
+        "retry_http_status": 409,
+        "final_status": "approved"
+      },
+      {
+        "crash_point": "before-release",
+        "releases": 0,
+        "retry_http_status": 409,
+        "final_status": "approved"
+      },
+      {
+        "crash_point": "after-release",
+        "releases": 1,
+        "retry_http_status": 409,
+        "final_status": "approved"
+      },
+      {
+        "crash_point": "after-resolution",
+        "releases": 0,
+        "retry_http_status": 409,
+        "final_status": "approved"
+      }
+    ],
+    "41f504cafa4146b39dc0fa44eb3492f5f5b858de": [
+      {
+        "crash_point": "none",
+        "releases": 1,
+        "retry_http_status": 409,
+        "final_status": "approved"
+      },
+      {
+        "crash_point": "before-release",
+        "releases": 0,
+        "retry_http_status": 409,
+        "final_status": "approved"
+      },
+      {
+        "crash_point": "after-release",
+        "releases": 1,
+        "retry_http_status": 409,
+        "final_status": "approved"
+      },
+      {
+        "crash_point": "after-resolution",
+        "releases": 0,
+        "retry_http_status": 409,
+        "final_status": "approved"
+      }
+    ]
+  }
+}

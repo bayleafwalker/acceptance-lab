@@ -1,9 +1,9 @@
 PYTHON ?= python3
 export PYTHONPATH := src
 
-.PHONY: validate test schema demo campaign cohort compile clean
+.PHONY: validate test schema demo campaign cohort outcomes compile clean
 
-validate: compile test schema demo campaign cohort
+validate: compile test schema demo campaign cohort outcomes
 
 test:
 	$(PYTHON) -m unittest discover -s tests -v
@@ -27,6 +27,9 @@ cohort:
 	$(PYTHON) -m acceptance_lab score-cohort --cohort cohorts/delegated-work \
 		--submission cohorts/delegated-work/recorded.json --pin $(COHORT_PIN) \
 		--check-recorded --out .demo/reports/cohort.json
+
+outcomes:
+	$(PYTHON) -m acceptance_lab.outcomes campaigns/2026-12-23-outcome-learning
 
 clean:
 	rm -rf .demo .acceptance-lab build dist *.egg-info src/*.egg-info

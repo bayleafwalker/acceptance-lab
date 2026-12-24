@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "repo_id": "acceptance-lab",
+  "authority_repo_uuid": "ee6b7d69-9002-5ff1-91fa-c20585faf22d",
+  "adoption_level": "guidance-only",
+  "routing": {
+    "default_harness": "caller",
+    "default_model_alias": "caller",
+    "action_classes": {
+      "verify": {
+        "enabled": true
+      }
+    }
+  },
+  "skills": {
+    "selected": [
+      "code-change-verification"
+    ]
+  },
+  "scope": {
+    "allowed_path_roots": [
+      "campaigns/",
+      "cohorts/",
+      "docs/",
+      "examples/",
+      "schemas/",
+      "scripts/",
+      "src/",
+      "tests/"
+    ],
+    "out_of_scope": [
+      "production policy, execution, and credentials"
+    ]
+  },
+  "verification": {
+    "command_families": [
+      "unit"
+    ],
+    "targeted_first": true,
+    "commands": [
+      "make validate"
+    ]
+  },
+  "hooks": {
+    "level": "none",
+    "publishers": []
+  }
+}

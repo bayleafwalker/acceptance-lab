@@ -1,0 +1,87 @@
+{
+  "campaign": "2026-12-23-outcome-learning",
+  "declared": {
+    "on": "2026-12-23",
+    "margin": 0.1,
+    "minimum_units": 29,
+    "results_known": true
+  },
+  "sample_rule": "at least 29 independent units, the fewest that can rule out a loss rate above 10% with 95% confidence when nothing is lost. The rate is a choice, not a derived value. It was set on 2026-12-23, after the results were known.",
+  "consumers": [
+    {
+      "consumer": "homelab-analytics",
+      "question": "Should an approved household action be released before or after the approval is recorded?",
+      "method": "Counterfactual Ops, used only as an experiment: three schedules on its own worker for the old order. Then hla_crash_probe.py stopped the real approve route at four points in both versions and approved again",
+      "arms": {
+        "reference": "release, then record (before the fix)",
+        "candidate": "record, then release (the fix)"
+      },
+      "requirement": "The action is released exactly once.",
+      "unit_meaning": "The four units are crash points in one code path, so together they are one past decision.",
+      "status": "inconclusive",
+      "independent_units": 1,
+      "usable_units": null,
+      "excluded": [
+        {
+          "id": "two resolvers racing",
+          "reason": "the reason for the fix, but not run here; the project's own tests cover it"
+        }
+      ],
+      "minimum_units": 29,
+      "units": 4,
+      "met": {
+        "reference": 3,
+        "candidate": 2
+      },
+      "gained": 1,
+      "lost": 2,
+      "loss_rate_upper_95": null,
+      "measures": {},
+      "burden": {
+        "rework": null,
+        "review_minutes": null,
+        "operator_minutes": null
+      },
+      "unknown_burden": [
+        "rework",
+        "review_minutes",
+        "operator_minutes"
+      ],
+      "decision_value_shown": false,
+      "burden_measured": false,
+      "uses_shared_events": false,
+      "decision_taken": "the project adopted the candidate on 18 October, to stop two resolvers racing.",
+      "limits": [
+        "Counterfactual Ops, old order: one effect in two of three schedules, two effects after an exit between release and record. Its worker cannot model the new order.",
+        "Releases when stopped nowhere, before release, after release and after recording: 1, 1, 2, 1 in the old order and 1, 0, 1, 0 in the new one.",
+        "The two losses are one window, between recording and releasing, stopped at either end. The counts also leave out the race the fix was made for, so they do not rank the two orders.",
+        "The fix trades a repeated action for a lost one: a crash after recording and before releasing leaves the proposal approved, the action never sent and the retry refused. Commit 41f504c, the main branch on 23 December, behaves the same.",
+        "The Home Assistant call is a stand-in. Whether such a crash has ever happened in use was not checked.",
+        "The outcome was known before the experiment was registered, so it shows no saving over the owner's ordinary work."
+      ],
+      "shared_events_basis": "it publishes its own outcome-reference envelope and a search of its main branch found no use of Acceptance Lab."
+    }
+  ],
+  "private_runs": {
+    "count": 1,
+    "counted_as_ready": 0,
+    "note": "A recorded run in a private repository, which readers cannot check, was also examined. The verdict is inconclusive. It never counts towards the consumers needed."
+  },
+  "extraction": {
+    "advice": "inconclusive",
+    "consumers_ready": 0,
+    "consumers_needed": 2,
+    "reasons": [
+      "homelab-analytics: 1 of 29 independent units",
+      "homelab-analytics: unknown rework, review minutes, operator minutes",
+      "homelab-analytics: does not use the shared event contract"
+    ]
+  },
+  "policy_effect": "none",
+  "notice": "This report changes no policy. Adopting anything in it is an owner's decision.",
+  "trusted_not_checked": [
+    "Each consumer entry holds its own observations. The same numbers under two names are refused, also when reordered or with renamed units or costs. Copies with altered numbers are not detected.",
+    "Excluded units are listed with their reasons but do not change the advice, however many there are and even if the reason is that the candidate failed. A unit left out without a word is not detected.",
+    "Burden is shown and must be known, but it is not weighed against the benefit. The owner has to judge that."
+  ]
+}

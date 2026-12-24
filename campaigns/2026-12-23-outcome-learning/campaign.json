@@ -1,0 +1,146 @@
+{
+  "schema_version": "acceptance-lab/outcome-campaign/v1",
+  "id": "2026-12-23-outcome-learning",
+  "declared": {
+    "on": "2026-12-23",
+    "margin": 0.1,
+    "minimum_units": 29,
+    "results_known": true
+  },
+  "private_runs": 1,
+  "consumers": [
+    {
+      "consumer": "homelab-analytics",
+      "question": "Should an approved household action be released before or after the approval is recorded?",
+      "method": "Counterfactual Ops, used only as an experiment: three schedules on its own worker for the old order. Then hla_crash_probe.py stopped the real approve route at four points in both versions and approved again",
+      "arms": {
+        "reference": "release, then record (before the fix)",
+        "candidate": "record, then release (the fix)"
+      },
+      "requirement": "The action is released exactly once.",
+      "independent_units": 1,
+      "unit_meaning": "The four units are crash points in one code path, so together they are one past decision.",
+      "units": [
+        {
+          "id": "none",
+          "reference": {
+            "met": true,
+            "measures": {}
+          },
+          "candidate": {
+            "met": true,
+            "measures": {}
+          }
+        },
+        {
+          "id": "before-release",
+          "reference": {
+            "met": true,
+            "measures": {}
+          },
+          "candidate": {
+            "met": false,
+            "measures": {}
+          }
+        },
+        {
+          "id": "after-release",
+          "reference": {
+            "met": false,
+            "measures": {}
+          },
+          "candidate": {
+            "met": true,
+            "measures": {}
+          }
+        },
+        {
+          "id": "after-resolution",
+          "reference": {
+            "met": true,
+            "measures": {}
+          },
+          "candidate": {
+            "met": false,
+            "measures": {}
+          }
+        }
+      ],
+      "burden": {
+        "rework": null,
+        "review_minutes": null,
+        "operator_minutes": null
+      },
+      "shared_events": {
+        "used": false,
+        "basis": "it publishes its own outcome-reference envelope and a search of its main branch found no use of Acceptance Lab."
+      },
+      "decision_taken": "the project adopted the candidate on 18 October, to stop two resolvers racing.",
+      "limits": [
+        "Counterfactual Ops, old order: one effect in two of three schedules, two effects after an exit between release and record. Its worker cannot model the new order.",
+        "Releases when stopped nowhere, before release, after release and after recording: 1, 1, 2, 1 in the old order and 1, 0, 1, 0 in the new one.",
+        "The two losses are one window, between recording and releasing, stopped at either end. The counts also leave out the race the fix was made for, so they do not rank the two orders.",
+        "The fix trades a repeated action for a lost one: a crash after recording and before releasing leaves the proposal approved, the action never sent and the retry refused. Commit 41f504c, the main branch on 23 December, behaves the same.",
+        "The Home Assistant call is a stand-in. Whether such a crash has ever happened in use was not checked.",
+        "The outcome was known before the experiment was registered, so it shows no saving over the owner's ordinary work."
+      ],
+      "sources": [
+        {
+          "repository": "https://github.com/bayleafwalker/homelab-analytics",
+          "commit": "859b5fae1f8106de3f6d2f6b40be1e8692ff2245",
+          "path": "apps/api/routes/action_proposal_routes.py",
+          "quotes": [
+            "releases the HA approval notification; every loser gets ``409`` and never"
+          ]
+        },
+        {
+          "repository": "https://github.com/bayleafwalker/homelab-analytics",
+          "commit": "72907936af4830f1eb530e0d7da9497b5ceeabd0",
+          "path": "apps/api/routes/ha_routes.py",
+          "quotes": [
+            "            record = await ha_action_dispatcher.resolve_approval(proposal, \"approved\")\n            if record.result == \"failure\":\n                raise HTTPException(status_code=502, detail=\"Failed to release approval notification.\")\n        proposal = resolve_proposal("
+          ]
+        },
+        {
+          "repository": "https://github.com/bayleafwalker/homelab-analytics",
+          "commit": "41f504cafa4146b39dc0fa44eb3492f5f5b858de",
+          "path": "packages/application/use_cases/decision_outcome_reference.py",
+          "quotes": [
+            "OUTCOME_REFERENCE_SCHEMA = \"hla-outcome-reference/v1\""
+          ]
+        },
+        {
+          "repository": "https://github.com/bayleafwalker/homelab-analytics",
+          "commit": "859b5fae1f8106de3f6d2f6b40be1e8692ff2245",
+          "path": "tests/test_action_proposal_release_race.py",
+          "quotes": [
+            "def test_racing_resolutions_release_in_ha_exactly_once("
+          ]
+        },
+        {
+          "repository": "https://github.com/bayleafwalker/counterfactual-ops",
+          "commit": "821ca01c6f5db764437d7c71a1a8bbbf03c8ce9f",
+          "path": "decisions/hla-approval-release-order.json",
+          "quotes": [
+            "\"id\": \"hla-approval-release-order\"",
+            "\"not-modelled\": \"the adopted order (resolve, then release) and two resolvers racing\""
+          ]
+        },
+        {
+          "repository": "https://github.com/bayleafwalker/counterfactual-ops",
+          "commit": "821ca01c6f5db764437d7c71a1a8bbbf03c8ce9f",
+          "path": "evidence/events.jsonl",
+          "quotes": [
+            "\"effect_count\":2,\"effects\":[[\"job-1\",100],[\"job-1\",100]],\"observed_at_logical_tick\":0,\"population\":{\"attempts\":2,\"logical_jobs\":1},\"process_exits\":[73,0]},\"outcome\":\"counterexample\",\"plan\":\"2ad186acdd0349baa5e511c42407116c\"}"
+          ]
+        }
+      ],
+      "excluded": [
+        {
+          "id": "two resolvers racing",
+          "reason": "the reason for the fix, but not run here; the project's own tests cover it"
+        }
+      ]
+    }
+  ]
+}

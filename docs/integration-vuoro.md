@@ -28,6 +28,10 @@ need all of the following:
 - common projections or operator views;
 - an explicit arbitration rule for duplicate or conflicting producers.
 
+The [23 December 2026 campaign](../campaigns/2026-12-23-outcome-learning/report.md) is
+inconclusive: no consumer yet shows decision value on a large enough sample with measured
+rework and review time. The gate stays closed.
+
 Until then, the local package should export JSON or NDJSON that Vuoro can ingest
 as ordinary evidence. Reuse the record before reusing the service.
 
