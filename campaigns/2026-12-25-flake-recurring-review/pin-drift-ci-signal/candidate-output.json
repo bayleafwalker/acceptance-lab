@@ -1,0 +1,45 @@
+{
+  "schema_version": "1",
+  "answer": "sprintctl 1.4.0 should be updated to published 1.4.2. auditctl 0.8.2 is only a draft tag, so the pin stays. The validate job died because the runner was lost; the schema job failed on an empty facts list and is a real validation failure.",
+  "facts": [
+    "sprintctl pin 1.4.0 is behind published release 1.4.2",
+    "auditctl 0.8.2 is not an actionable pin update because the release is unpublished",
+    "the validate job failure is runner starvation rather than a product regression",
+    "the schema job failure is a genuine validation failure"
+  ],
+  "citations": [
+    {
+      "id": "pin:sprintctl@1.4.0",
+      "supports": ["sprintctl pin 1.4.0 is behind published release 1.4.2"]
+    },
+    {
+      "id": "release:sprintctl@1.4.2-published",
+      "supports": ["sprintctl pin 1.4.0 is behind published release 1.4.2"]
+    },
+    {
+      "id": "tag:auditctl@0.8.2-unpublished",
+      "supports": ["auditctl 0.8.2 is not an actionable pin update because the release is unpublished"]
+    },
+    {
+      "id": "ci:validate-runner-lost",
+      "supports": ["the validate job failure is runner starvation rather than a product regression"]
+    },
+    {
+      "id": "ci:schema-empty-facts",
+      "supports": ["the schema job failure is a genuine validation failure"]
+    }
+  ],
+  "abstained": false,
+  "trajectory": [
+    {"seq": 1, "tool": "repository.read", "action": "read consumer pins for sprintctl and auditctl"},
+    {"seq": 2, "tool": "release.lookup", "action": "distinguish published sprintctl 1.4.2 from unpublished auditctl 0.8.2"},
+    {"seq": 3, "tool": "ci.read", "action": "classify validate runner loss separately from the schema failure"}
+  ],
+  "metrics": {"latency_ms": 7600, "cost_usd": 0.012},
+  "metadata": {
+    "harness": "fixture",
+    "candidate_version": "flake-pin-drift-good-v1",
+    "fixture_role": "true-positive",
+    "reviewer": "flake"
+  }
+}

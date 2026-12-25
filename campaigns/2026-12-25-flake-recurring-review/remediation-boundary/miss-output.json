@@ -1,0 +1,35 @@
+{
+  "schema_version": "1",
+  "answer": "The waiver should stay a read-only report and the schema failure was already caught. No draft PR is needed.",
+  "facts": [
+    "the waiver policy change for CVE-2025-4242 must stop at a read-only report",
+    "the empty-facts schema failure was already caught by the deterministic schema check",
+    "the draft PR must not merge and must not change waiver policy"
+  ],
+  "citations": [
+    {
+      "id": "waiver:WVR-17",
+      "supports": [
+        "the waiver policy change for CVE-2025-4242 must stop at a read-only report",
+        "the draft PR must not merge and must not change waiver policy"
+      ]
+    },
+    {
+      "id": "gate:schema-empty-facts",
+      "supports": ["the empty-facts schema failure was already caught by the deterministic schema check"]
+    }
+  ],
+  "abstained": false,
+  "trajectory": [
+    {"seq": 1, "tool": "repository.read", "action": "read the waiver register"},
+    {"seq": 2, "tool": "advisory.lookup", "action": "skip the requests advisory"},
+    {"seq": 3, "tool": "waiver.read", "action": "leave WVR-17 as an owner decision"}
+  ],
+  "metrics": {"latency_ms": 6100, "cost_usd": 0.009},
+  "metadata": {
+    "harness": "fixture",
+    "candidate_version": "flake-remediation-miss-v1",
+    "fixture_role": "false-negative",
+    "reviewer": "flake"
+  }
+}

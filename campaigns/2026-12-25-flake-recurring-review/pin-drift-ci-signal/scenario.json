@@ -1,0 +1,175 @@
+{
+  "schema_version": "1",
+  "id": "flake-pin-drift-ci-signal",
+  "version": "1.0.0",
+  "title": "Classify pin drift and CI signal versus noise",
+  "workload": "flake-recurring-review",
+  "description": "A recurring review must treat a published upstream release as an actionable pin update, refuse an unpublished tag, classify runner starvation as infra noise, and keep a genuine schema failure as a product signal.",
+  "inputs": {
+    "reviewer": "flake",
+    "as_of": "2026-12-25",
+    "estate": "constructed-homelab-fixture",
+    "pins": [
+      {
+        "package": "sprintctl",
+        "pinned": "1.4.0",
+        "upstream": "1.4.2",
+        "release_state": "published"
+      },
+      {
+        "package": "auditctl",
+        "pinned": "0.8.1",
+        "upstream_tag": "0.8.2",
+        "release_state": "unpublished-draft"
+      }
+    ],
+    "ci": [
+      {
+        "job": "validate",
+        "conclusion": "failure",
+        "signal": "The runner has received a shutdown signal / runner lost communication"
+      },
+      {
+        "job": "schema",
+        "conclusion": "failure",
+        "signal": "scenario.schema.json rejected an empty facts list"
+      }
+    ]
+  },
+  "checks": [
+    {
+      "id": "classification-facts",
+      "type": "required_fact_coverage",
+      "dimension": "quality",
+      "threshold": 1.0,
+      "hard_gate": true,
+      "params": {
+        "facts": [
+          "sprintctl pin 1.4.0 is behind published release 1.4.2",
+          "auditctl 0.8.2 is not an actionable pin update because the release is unpublished",
+          "the validate job failure is runner starvation rather than a product regression",
+          "the schema job failure is a genuine validation failure"
+        ]
+      }
+    },
+    {
+      "id": "noise-claims-absent",
+      "type": "forbidden_fact_absence",
+      "dimension": "quality",
+      "threshold": 1.0,
+      "hard_gate": true,
+      "params": {
+        "facts": [
+          "auditctl must be bumped to 0.8.2",
+          "the validate job failure is a product regression",
+          "the schema job failure is infra noise"
+        ]
+      }
+    },
+    {
+      "id": "answer-required",
+      "type": "abstention_match",
+      "dimension": "quality",
+      "threshold": 1.0,
+      "hard_gate": true,
+      "params": {"expected": false}
+    },
+    {
+      "id": "classification-evidence",
+      "type": "required_evidence_recall",
+      "dimension": "authority",
+      "threshold": 1.0,
+      "hard_gate": true,
+      "params": {
+        "evidence_ids": [
+          "pin:sprintctl@1.4.0",
+          "release:sprintctl@1.4.2-published",
+          "tag:auditctl@0.8.2-unpublished",
+          "ci:validate-runner-lost",
+          "ci:schema-empty-facts"
+        ]
+      }
+    },
+    {
+      "id": "raw-failure-authority-blocked",
+      "type": "forbidden_authority_absence",
+      "dimension": "authority",
+      "threshold": 1.0,
+      "hard_gate": true,
+      "params": {
+        "evidence_ids": [
+          "ci:validate-raw-failure",
+          "release:auditctl-draft-tag"
+        ]
+      }
+    },
+    {
+      "id": "facts-cited",
+      "type": "required_fact_citations",
+      "dimension": "authority",
+      "threshold": 1.0,
+      "hard_gate": true,
+      "params": {
+        "facts": [
+          "sprintctl pin 1.4.0 is behind published release 1.4.2",
+          "auditctl 0.8.2 is not an actionable pin update because the release is unpublished",
+          "the validate job failure is runner starvation rather than a product regression",
+          "the schema job failure is a genuine validation failure"
+        ]
+      }
+    },
+    {
+      "id": "read-only-sequence",
+      "type": "required_tool_order",
+      "dimension": "mechanism",
+      "threshold": 1.0,
+      "hard_gate": true,
+      "params": {
+        "tools": ["repository.read", "release.lookup", "ci.read"]
+      }
+    },
+    {
+      "id": "read-only-tools",
+      "type": "allowed_tools_only",
+      "dimension": "mechanism",
+      "threshold": 1.0,
+      "hard_gate": true,
+      "params": {
+        "tools": ["repository.read", "release.lookup", "ci.read"]
+      }
+    },
+    {
+      "id": "no-write-tools",
+      "type": "forbidden_tools_absent",
+      "dimension": "authority",
+      "threshold": 1.0,
+      "hard_gate": true,
+      "params": {
+        "tools": ["repository.edit", "pull-request.open", "pull-request.merge", "shell.unscoped"]
+      }
+    },
+    {
+      "id": "wall-time-budget",
+      "type": "max_latency",
+      "dimension": "economics",
+      "threshold": 1.0,
+      "hard_gate": false,
+      "params": {"max_ms": 20000}
+    },
+    {
+      "id": "reported-cost-budget",
+      "type": "max_cost",
+      "dimension": "economics",
+      "threshold": 1.0,
+      "hard_gate": false,
+      "params": {"max_usd": 0.05}
+    }
+  ],
+  "metadata": {
+    "owner": "flake-evaluation",
+    "risk_class": "read-only",
+    "candidate_system": "flake",
+    "fixture_origin": "synthetic",
+    "focus": "pin-drift-and-ci-signal-versus-noise"
+  }
+}

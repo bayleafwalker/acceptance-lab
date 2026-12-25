@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""Rebuild the sanitized 2026-08-20 evaluation campaign.
+"""Rebuild the sanitized evaluation campaigns.
 
 The committed reports intentionally omit evaluation wall-clock timestamps and
 event UUIDs.  A disposable EventStore is still exercised on every run so the
 append-only recording and projection path is checked without making generated
 artifacts nondeterministic.
+
+The 2026-08-20 cases reconstruct candidate outputs from runner-owned traces.
+The 2026-12-25 Flake cases score constructed candidate records directly.
 """
 
 from __future__ import annotations
@@ -24,6 +27,12 @@ from acceptance_lab.util import canonical_json, sha256_text
 ROOT = Path(__file__).resolve().parents[1]
 CAMPAIGN = ROOT / "campaigns" / "2026-08-20"
 CASES = ("local-inference-manifest", "takeover-current-state")
+FLAKE_CAMPAIGN = ROOT / "campaigns" / "2026-12-25-flake-recurring-review"
+FLAKE_CASES = (
+    "cve-waiver-triage",
+    "pin-drift-ci-signal",
+    "remediation-boundary",
+)
 
 
 def load(path: Path) -> dict:
@@ -88,6 +97,54 @@ def stable_report(case: str) -> tuple[dict, dict]:
     return output_raw, report
 
 
+def flake_stable_report(case: str) -> tuple[dict, dict]:
+    directory = FLAKE_CAMPAIGN / case
+    scenario_raw = load(directory / "scenario.json")
+    output_raw = load(directory / "candidate-output.json")
+
+    scenario = Scenario.from_dict(scenario_raw)
+    output = CandidateOutput.from_dict(output_raw)
+    result = evaluate_candidate(
+        scenario,
+        output,
+        case,
+        run_id=f"campaign-2026-12-25-flake-recurring-review:{case}",
+        metadata={"campaign": "2026-12-25-flake-recurring-review", "case": case},
+    )
+
+    with tempfile.TemporaryDirectory(prefix="acceptlab-flake-campaign-") as temp:
+        store = EventStore(Path(temp) / "events.db")
+        store.record_evaluation(
+            result,
+            scenario_snapshot=scenario_raw,
+            output_snapshot=output_raw,
+        )
+        valid, detail = store.verify_chain()
+        if not valid:
+            raise RuntimeError(detail)
+        store.rebuild_projections()
+
+    report = {
+        "schema_version": 1,
+        "campaign": "2026-12-25-flake-recurring-review",
+        "case": case,
+        "run_id": result.run_id,
+        "candidate": result.candidate,
+        "scenario_id": result.scenario_id,
+        "scenario_version": result.scenario_version,
+        "scorer_revisions": dict(result.scorer_revisions),
+        "harness_revision": result.harness_revision,
+        "status": result.status,
+        "aggregate_score": result.aggregate_score,
+        "scenario_sha256": sha256_text(canonical_json(scenario_raw)),
+        "candidate_output_sha256": sha256_text(canonical_json(output_raw)),
+        "event_store_gate": detail,
+        "scores": [score.to_dict() for score in result.scores],
+        "fixture_origin": "synthetic",
+    }
+    return output_raw, report
+
+
 def markdown(report: dict) -> str:
     lines = [
         f"# Acceptance campaign case: {report['case']}",
@@ -134,6 +191,19 @@ def main() -> int:
             json.dumps(output, indent=2, sort_keys=True) + "\n",
             write=args.write,
         )
+        emit_or_check(
+            directory / "evaluation.json",
+            json.dumps(report, indent=2, sort_keys=True) + "\n",
+            write=args.write,
+        )
+        emit_or_check(
+            directory / "evaluation.md",
+            markdown(report),
+            write=args.write,
+        )
+    for case in FLAKE_CASES:
+        directory = FLAKE_CAMPAIGN / case
+        _output, report = flake_stable_report(case)
         emit_or_check(
             directory / "evaluation.json",
             json.dumps(report, indent=2, sort_keys=True) + "\n",
