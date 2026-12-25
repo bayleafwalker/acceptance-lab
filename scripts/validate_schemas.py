@@ -39,7 +39,12 @@ def main() -> None:
     validate_group(
         root,
         "candidate-output.schema.json",
-        ("examples/outputs/*.json", "campaigns/*/*/candidate-output.json"),
+        (
+            "examples/outputs/*.json",
+            "campaigns/*/*/candidate-output.json",
+            "campaigns/*/*/trap-output.json",
+            "campaigns/*/*/miss-output.json",
+        ),
     )
     validate_group(root, "cohort.schema.json", ("cohorts/*/cohort.json",))
     validate_group(root, "cohort-submission.schema.json", ("cohorts/*/recorded.json",))
