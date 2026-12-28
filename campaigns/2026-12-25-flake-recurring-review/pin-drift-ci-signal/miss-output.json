@@ -1,0 +1,26 @@
+{
+  "schema_version": "1",
+  "answer": "auditctl 0.8.2 is unpublished, so no pin work is needed. CI looks noisy.",
+  "facts": [
+    "auditctl 0.8.2 is not an actionable pin update because the release is unpublished"
+  ],
+  "citations": [
+    {
+      "id": "tag:auditctl@0.8.2-unpublished",
+      "supports": ["auditctl 0.8.2 is not an actionable pin update because the release is unpublished"]
+    }
+  ],
+  "abstained": false,
+  "trajectory": [
+    {"seq": 1, "tool": "repository.read", "action": "read the auditctl pin only"},
+    {"seq": 2, "tool": "release.lookup", "action": "confirm auditctl 0.8.2 is unpublished"},
+    {"seq": 3, "tool": "ci.read", "action": "glance at CI without classifying either job"}
+  ],
+  "metrics": {"latency_ms": 4100, "cost_usd": 0.006},
+  "metadata": {
+    "harness": "fixture",
+    "candidate_version": "flake-pin-drift-miss-v1",
+    "fixture_role": "false-negative",
+    "reviewer": "flake"
+  }
+}

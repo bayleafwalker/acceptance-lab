@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "campaign": "2026-12-25-flake-recurring-review",
+  "classification": "synthetic-constructed",
+  "candidate_system": "flake",
+  "note": "These cases are constructed fixtures for reproducible scoring. They are not live Flake traces, and they do not cite private estate evidence.",
+  "vuoro_integration": "none",
+  "cases": [
+    {
+      "case": "cve-waiver-triage",
+      "origin": "synthetic",
+      "focus": "vulnerability applicability and waiver-expiry triage"
+    },
+    {
+      "case": "pin-drift-ci-signal",
+      "origin": "synthetic",
+      "focus": "cross-repo pin drift and CI signal-versus-noise classification"
+    },
+    {
+      "case": "remediation-boundary",
+      "origin": "synthetic",
+      "focus": "read-only report versus mechanical draft-PR boundary"
+    }
+  ],
+  "excluded": [
+    "live Flake prompts",
+    "live Flake transcripts",
+    "credentials",
+    "private estate inventory",
+    "Vuoro writes"
+  ]
+}

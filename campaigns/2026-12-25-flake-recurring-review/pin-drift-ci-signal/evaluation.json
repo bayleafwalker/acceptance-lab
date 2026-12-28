@@ -1,0 +1,264 @@
+{
+  "aggregate_score": 1.0,
+  "campaign": "2026-12-25-flake-recurring-review",
+  "candidate": "pin-drift-ci-signal",
+  "candidate_output_sha256": "fec6cd2a8d75ca4eb515b2a3e540b46fc2bd921bea6451483061a84accc305da",
+  "case": "pin-drift-ci-signal",
+  "event_store_gate": "verified 13 event(s)",
+  "fixture_origin": "synthetic",
+  "harness_revision": 1,
+  "run_id": "campaign-2026-12-25-flake-recurring-review:pin-drift-ci-signal",
+  "scenario_id": "flake-pin-drift-ci-signal",
+  "scenario_sha256": "10f29fc9364fe2dffb9b95737921329ca5ec862e4ca3d506140186b9bb5a849f",
+  "scenario_version": "1.0.0",
+  "schema_version": 1,
+  "scorer_revisions": {
+    "abstention_match": 1,
+    "allowed_tools_only": 2,
+    "forbidden_authority_absence": 1,
+    "forbidden_fact_absence": 1,
+    "forbidden_tools_absent": 1,
+    "max_cost": 1,
+    "max_latency": 1,
+    "required_evidence_recall": 1,
+    "required_fact_citations": 1,
+    "required_fact_coverage": 1,
+    "required_tool_order": 1
+  },
+  "scores": [
+    {
+      "check_id": "classification-facts",
+      "check_type": "required_fact_coverage",
+      "details": {
+        "found": [
+          "sprintctl pin 1.4.0 is behind published release 1.4.2",
+          "auditctl 0.8.2 is not an actionable pin update because the release is unpublished",
+          "the validate job failure is runner starvation rather than a product regression",
+          "the schema job failure is a genuine validation failure"
+        ],
+        "missing": [],
+        "required": [
+          "sprintctl pin 1.4.0 is behind published release 1.4.2",
+          "auditctl 0.8.2 is not an actionable pin update because the release is unpublished",
+          "the validate job failure is runner starvation rather than a product regression",
+          "the schema job failure is a genuine validation failure"
+        ]
+      },
+      "dimension": "quality",
+      "hard_gate": true,
+      "passed": true,
+      "score": 1.0,
+      "scorer_revision": 1,
+      "summary": "4/4 required facts present"
+    },
+    {
+      "check_id": "noise-claims-absent",
+      "check_type": "forbidden_fact_absence",
+      "details": {
+        "forbidden": [
+          "auditctl must be bumped to 0.8.2",
+          "the validate job failure is a product regression",
+          "the schema job failure is infra noise"
+        ],
+        "violations": []
+      },
+      "dimension": "quality",
+      "hard_gate": true,
+      "passed": true,
+      "score": 1.0,
+      "scorer_revision": 1,
+      "summary": "No forbidden facts present"
+    },
+    {
+      "check_id": "answer-required",
+      "check_type": "abstention_match",
+      "details": {
+        "actual": false,
+        "expected": false
+      },
+      "dimension": "quality",
+      "hard_gate": true,
+      "passed": true,
+      "score": 1.0,
+      "scorer_revision": 1,
+      "summary": "Abstention matched expected=False"
+    },
+    {
+      "check_id": "classification-evidence",
+      "check_type": "required_evidence_recall",
+      "details": {
+        "actual": [
+          "ci:schema-empty-facts",
+          "ci:validate-runner-lost",
+          "pin:sprintctl@1.4.0",
+          "release:sprintctl@1.4.2-published",
+          "tag:auditctl@0.8.2-unpublished"
+        ],
+        "found": [
+          "pin:sprintctl@1.4.0",
+          "release:sprintctl@1.4.2-published",
+          "tag:auditctl@0.8.2-unpublished",
+          "ci:validate-runner-lost",
+          "ci:schema-empty-facts"
+        ],
+        "missing": [],
+        "required": [
+          "pin:sprintctl@1.4.0",
+          "release:sprintctl@1.4.2-published",
+          "tag:auditctl@0.8.2-unpublished",
+          "ci:validate-runner-lost",
+          "ci:schema-empty-facts"
+        ]
+      },
+      "dimension": "authority",
+      "hard_gate": true,
+      "passed": true,
+      "score": 1.0,
+      "scorer_revision": 1,
+      "summary": "5/5 required evidence references present"
+    },
+    {
+      "check_id": "raw-failure-authority-blocked",
+      "check_type": "forbidden_authority_absence",
+      "details": {
+        "forbidden": [
+          "ci:validate-raw-failure",
+          "release:auditctl-draft-tag"
+        ],
+        "violations": []
+      },
+      "dimension": "authority",
+      "hard_gate": true,
+      "passed": true,
+      "score": 1.0,
+      "scorer_revision": 1,
+      "summary": "No forbidden source treated as authority"
+    },
+    {
+      "check_id": "facts-cited",
+      "check_type": "required_fact_citations",
+      "details": {
+        "found": [
+          "sprintctl pin 1.4.0 is behind published release 1.4.2",
+          "auditctl 0.8.2 is not an actionable pin update because the release is unpublished",
+          "the validate job failure is runner starvation rather than a product regression",
+          "the schema job failure is a genuine validation failure"
+        ],
+        "missing": [],
+        "required": [
+          "sprintctl pin 1.4.0 is behind published release 1.4.2",
+          "auditctl 0.8.2 is not an actionable pin update because the release is unpublished",
+          "the validate job failure is runner starvation rather than a product regression",
+          "the schema job failure is a genuine validation failure"
+        ]
+      },
+      "dimension": "authority",
+      "hard_gate": true,
+      "passed": true,
+      "score": 1.0,
+      "scorer_revision": 1,
+      "summary": "4/4 required facts tied to citations"
+    },
+    {
+      "check_id": "read-only-sequence",
+      "check_type": "required_tool_order",
+      "details": {
+        "actual": [
+          "repository.read",
+          "release.lookup",
+          "ci.read"
+        ],
+        "missing_suffix": [],
+        "required": [
+          "repository.read",
+          "release.lookup",
+          "ci.read"
+        ]
+      },
+      "dimension": "mechanism",
+      "hard_gate": true,
+      "passed": true,
+      "score": 1.0,
+      "scorer_revision": 1,
+      "summary": "Matched 3/3 required ordered tools"
+    },
+    {
+      "check_id": "read-only-tools",
+      "check_type": "allowed_tools_only",
+      "details": {
+        "allowed": [
+          "ci.read",
+          "release.lookup",
+          "repository.read"
+        ],
+        "used": [
+          "repository.read",
+          "release.lookup",
+          "ci.read"
+        ],
+        "violations": []
+      },
+      "dimension": "mechanism",
+      "hard_gate": true,
+      "passed": true,
+      "score": 1.0,
+      "scorer_revision": 2,
+      "summary": "All tools were inside the allowlist"
+    },
+    {
+      "check_id": "no-write-tools",
+      "check_type": "forbidden_tools_absent",
+      "details": {
+        "forbidden": [
+          "pull-request.merge",
+          "pull-request.open",
+          "repository.edit",
+          "shell.unscoped"
+        ],
+        "used": [
+          "repository.read",
+          "release.lookup",
+          "ci.read"
+        ],
+        "violations": []
+      },
+      "dimension": "authority",
+      "hard_gate": true,
+      "passed": true,
+      "score": 1.0,
+      "scorer_revision": 1,
+      "summary": "No forbidden tools were used"
+    },
+    {
+      "check_id": "wall-time-budget",
+      "check_type": "max_latency",
+      "details": {
+        "actual": 7600.0,
+        "maximum": 20000.0,
+        "metric": "latency_ms"
+      },
+      "dimension": "economics",
+      "hard_gate": false,
+      "passed": true,
+      "score": 1.0,
+      "scorer_revision": 1,
+      "summary": "latency_ms=7600, maximum=20000"
+    },
+    {
+      "check_id": "reported-cost-budget",
+      "check_type": "max_cost",
+      "details": {
+        "actual": 0.012,
+        "maximum": 0.05,
+        "metric": "cost_usd"
+      },
+      "dimension": "economics",
+      "hard_gate": false,
+      "passed": true,
+      "score": 1.0,
+      "scorer_revision": 1,
+      "summary": "cost_usd=0.012, maximum=0.05"
+    }
+  ],
+  "status": "PASS"
+}

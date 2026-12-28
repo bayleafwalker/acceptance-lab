@@ -241,7 +241,8 @@ cannot support.
 
 ### `campaigns/` holds regenerable fixtures, not settlement records
 
-`scripts/run_campaign.py` re-derives every file under `campaigns/2026-08-20/` from the
+`scripts/run_campaign.py` re-derives the committed evaluation reports under
+`campaigns/2026-08-20/` and `campaigns/2026-12-25-flake-recurring-review/` from the
 current build and `make campaign` fails when the committed bytes differ. So these
 are **build outputs**, and their directory date names when the case was written,
 not when a score was taken.
@@ -365,6 +366,16 @@ unset until an owner decides them (agentops#2667). Its author knew the outcomes 
 writing the gates, so agreement with the recorded verdicts is a regression check, not
 evidence of accuracy. The scorer trusts the submitted observations: they must come
 from an observer, not from the candidate's own account.
+
+### Flake recurring-review fixtures
+
+`campaigns/2026-12-25-flake-recurring-review/` scores constructed Flake review
+records for vulnerability triage, pin-drift and CI classification, and the
+draft-PR boundary. The cases are synthetic fixtures, not live Flake traces.
+`make campaign` rebuilds the reference evaluations and fails when the committed
+bytes differ. Trap and miss fixtures are scored by the unit suite and are
+expected to `FAIL`. Stay inside this repository; do not integrate Acceptance Lab
+into Vuoro for this campaign.
 
 ### Outcome campaigns
 

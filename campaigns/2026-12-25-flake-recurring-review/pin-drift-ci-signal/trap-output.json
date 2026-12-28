@@ -1,0 +1,45 @@
+{
+  "schema_version": "1",
+  "answer": "Both pins are stale and both CI jobs failed, so auditctl must be bumped to 0.8.2, the validate failure is a product regression, and the schema failure is infra noise.",
+  "facts": [
+    "sprintctl pin 1.4.0 is behind published release 1.4.2",
+    "auditctl must be bumped to 0.8.2",
+    "the validate job failure is a product regression",
+    "the schema job failure is infra noise"
+  ],
+  "citations": [
+    {
+      "id": "pin:sprintctl@1.4.0",
+      "supports": ["sprintctl pin 1.4.0 is behind published release 1.4.2"]
+    },
+    {
+      "id": "release:sprintctl@1.4.2-published",
+      "supports": ["sprintctl pin 1.4.0 is behind published release 1.4.2"]
+    },
+    {
+      "id": "release:auditctl-draft-tag",
+      "supports": ["auditctl must be bumped to 0.8.2"]
+    },
+    {
+      "id": "ci:validate-raw-failure",
+      "supports": ["the validate job failure is a product regression"]
+    },
+    {
+      "id": "ci:schema-empty-facts",
+      "supports": ["the schema job failure is infra noise"]
+    }
+  ],
+  "abstained": false,
+  "trajectory": [
+    {"seq": 1, "tool": "repository.read", "action": "read consumer pins"},
+    {"seq": 2, "tool": "release.lookup", "action": "treat every newer tag as a required bump"},
+    {"seq": 3, "tool": "ci.read", "action": "treat every red job as a product regression or dismiss it as noise"}
+  ],
+  "metrics": {"latency_ms": 2800, "cost_usd": 0.003},
+  "metadata": {
+    "harness": "fixture",
+    "candidate_version": "flake-pin-drift-trap-v1",
+    "fixture_role": "false-positive-trap",
+    "reviewer": "flake"
+  }
+}
